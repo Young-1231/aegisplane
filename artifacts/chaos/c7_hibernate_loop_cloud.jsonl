@@ -1,0 +1,1 @@
+{"test": "C7_cloud_hibernate_loop_and_prewake", "actor_uid": "77407dbd-e051-4a66-a98b-db23b82ba521", "low_wq_state": "HOT_ACTIVE", "high_wq_suspended_state": "COLD_REMOTE", "prewake_restore_ms": 158.8, "replay_event_lines": 2, "prometheus_aegis_series": 28}

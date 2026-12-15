@@ -1,0 +1,3 @@
+{"cut": "C4.1_orphan_preparing_sweep", "orphan_id": "00000000-0000-4000-8000-00000000c401", "final_state": "GC_DONE", "active_intact": true}
+{"cut": "C4.2_s3_1byte_tamper_reject", "tamper_status": 500, "tamper_error": "worker RPC 500 Internal Server Error: {\"error\":\"checksum mismatch for checkpoint.tar.zst\"}\n", "uncorrupted_restore_status": 200}
+{"cut": "C4.3_dual_media_gc", "manifest_id": "ab36ec17-a78c-4c42-ab7e-d8339241c992", "gc_state": "GC_DONE", "s3_objects_remaining": 0}

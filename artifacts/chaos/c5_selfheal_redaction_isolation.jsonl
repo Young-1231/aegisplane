@@ -1,0 +1,1 @@
+{"test": "C5_selfheal_redaction_cross_tenant", "actor_uid": "2bc14e63-fe55-4ac6-a514-e870384590c5", "vault_response_redacted": true, "cross_tenant_cap_status": 403, "egress_old_pid": 16951, "egress_auto_respawned_pid": 17099, "egress_auto_respawn_ms": 125.3, "opaque_retry_status": 409, "opaque_side_effect_delta": 1}

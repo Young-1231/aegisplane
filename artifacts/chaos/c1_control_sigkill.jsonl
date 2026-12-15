@@ -1,0 +1,10 @@
+{"round": 1, "actor_uid": "1be9826a-f83a-4e0e-99cc-9f12f0caf3c2", "runsc_count": 1, "host_pid_unchanged": true, "guest_bg_pid": 10, "nonce_match": true, "takeover_ms": 2590.6}
+{"round": 2, "actor_uid": "1be9826a-f83a-4e0e-99cc-9f12f0caf3c2", "runsc_count": 1, "host_pid_unchanged": true, "guest_bg_pid": 10, "nonce_match": true, "takeover_ms": 790.8}
+{"round": 3, "actor_uid": "1be9826a-f83a-4e0e-99cc-9f12f0caf3c2", "runsc_count": 1, "host_pid_unchanged": true, "guest_bg_pid": 10, "nonce_match": true, "takeover_ms": 790.4}
+{"round": 4, "actor_uid": "1be9826a-f83a-4e0e-99cc-9f12f0caf3c2", "runsc_count": 1, "host_pid_unchanged": true, "guest_bg_pid": 10, "nonce_match": true, "takeover_ms": 790.4}
+{"round": 5, "actor_uid": "1be9826a-f83a-4e0e-99cc-9f12f0caf3c2", "runsc_count": 1, "host_pid_unchanged": true, "guest_bg_pid": 10, "nonce_match": true, "takeover_ms": 792.2}
+{"round": 6, "actor_uid": "1be9826a-f83a-4e0e-99cc-9f12f0caf3c2", "runsc_count": 1, "host_pid_unchanged": true, "guest_bg_pid": 10, "nonce_match": true, "takeover_ms": 790.8}
+{"round": 7, "actor_uid": "1be9826a-f83a-4e0e-99cc-9f12f0caf3c2", "runsc_count": 1, "host_pid_unchanged": true, "guest_bg_pid": 10, "nonce_match": true, "takeover_ms": 791.2}
+{"round": 8, "actor_uid": "1be9826a-f83a-4e0e-99cc-9f12f0caf3c2", "runsc_count": 1, "host_pid_unchanged": true, "guest_bg_pid": 10, "nonce_match": true, "takeover_ms": 790.8}
+{"round": 9, "actor_uid": "1be9826a-f83a-4e0e-99cc-9f12f0caf3c2", "runsc_count": 1, "host_pid_unchanged": true, "guest_bg_pid": 10, "nonce_match": true, "takeover_ms": 791.2}
+{"round": 10, "actor_uid": "1be9826a-f83a-4e0e-99cc-9f12f0caf3c2", "runsc_count": 1, "host_pid_unchanged": true, "guest_bg_pid": 10, "nonce_match": true, "takeover_ms": 2590.9}

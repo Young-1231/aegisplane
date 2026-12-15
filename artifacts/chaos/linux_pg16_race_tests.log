@@ -1,0 +1,151 @@
+?   	aegisplane/cmd/aegis	[no test files]
+?   	aegisplane/cmd/mintcap	[no test files]
+=== RUN   TestDecideReconcile
+=== RUN   TestDecideReconcile/epoch_mismatch
+=== RUN   TestDecideReconcile/incarnation_mismatch
+=== RUN   TestDecideReconcile/retry_start
+=== RUN   TestDecideReconcile/promote
+=== RUN   TestDecideReconcile/adopt
+=== RUN   TestDecideReconcile/lost_worker
+=== RUN   TestDecideReconcile/missing_sandbox
+=== RUN   TestDecideReconcile/snapshot_rollback
+=== RUN   TestDecideReconcile/snapshot_checkpointed
+=== RUN   TestDecideReconcile/snapshot_absent
+=== RUN   TestDecideReconcile/warm
+=== RUN   TestDecideReconcile/cold
+=== RUN   TestDecideReconcile/restore_in_progress
+=== RUN   TestDecideReconcile/recover
+=== RUN   TestDecideReconcile/draining_orphan
+=== RUN   TestDecideReconcile/terminated_orphan
+--- PASS: TestDecideReconcile (0.00s)
+    --- PASS: TestDecideReconcile/epoch_mismatch (0.00s)
+    --- PASS: TestDecideReconcile/incarnation_mismatch (0.00s)
+    --- PASS: TestDecideReconcile/retry_start (0.00s)
+    --- PASS: TestDecideReconcile/promote (0.00s)
+    --- PASS: TestDecideReconcile/adopt (0.00s)
+    --- PASS: TestDecideReconcile/lost_worker (0.00s)
+    --- PASS: TestDecideReconcile/missing_sandbox (0.00s)
+    --- PASS: TestDecideReconcile/snapshot_rollback (0.00s)
+    --- PASS: TestDecideReconcile/snapshot_checkpointed (0.00s)
+    --- PASS: TestDecideReconcile/snapshot_absent (0.00s)
+    --- PASS: TestDecideReconcile/warm (0.00s)
+    --- PASS: TestDecideReconcile/cold (0.00s)
+    --- PASS: TestDecideReconcile/restore_in_progress (0.00s)
+    --- PASS: TestDecideReconcile/recover (0.00s)
+    --- PASS: TestDecideReconcile/draining_orphan (0.00s)
+    --- PASS: TestDecideReconcile/terminated_orphan (0.00s)
+=== RUN   TestGCRetriesUntilCancellation
+2026/12/14 19:37:37 ERROR manifest GC error="failed to connect to `user=aegis database=aegis`: /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432 (/tmp/TestGCRetriesUntilCancellation1196330369/001): dial error: dial unix /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432: connect: no such file or directory"
+2026/12/14 19:37:37 ERROR manifest GC error="failed to connect to `user=aegis database=aegis`: /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432 (/tmp/TestGCRetriesUntilCancellation1196330369/001): dial error: dial unix /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432: connect: no such file or directory"
+2026/12/14 19:37:37 ERROR manifest GC error="failed to connect to `user=aegis database=aegis`: /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432 (/tmp/TestGCRetriesUntilCancellation1196330369/001): dial error: dial unix /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432: connect: no such file or directory"
+2026/12/14 19:37:37 ERROR manifest GC error="failed to connect to `user=aegis database=aegis`: /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432 (/tmp/TestGCRetriesUntilCancellation1196330369/001): dial error: dial unix /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432: connect: no such file or directory"
+2026/12/14 19:37:37 ERROR manifest GC error="failed to connect to `user=aegis database=aegis`: /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432 (/tmp/TestGCRetriesUntilCancellation1196330369/001): dial error: dial unix /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432: connect: no such file or directory"
+2026/12/14 19:37:37 ERROR manifest GC error="failed to connect to `user=aegis database=aegis`: /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432 (/tmp/TestGCRetriesUntilCancellation1196330369/001): dial error: dial unix /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432: connect: no such file or directory"
+2026/12/14 19:37:37 ERROR manifest GC error="failed to connect to `user=aegis database=aegis`: /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432 (/tmp/TestGCRetriesUntilCancellation1196330369/001): dial error: dial unix /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432: connect: no such file or directory"
+2026/12/14 19:37:37 ERROR manifest GC error="failed to connect to `user=aegis database=aegis`: /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432 (/tmp/TestGCRetriesUntilCancellation1196330369/001): dial error: dial unix /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432: connect: no such file or directory"
+2026/12/14 19:37:37 ERROR manifest GC error="failed to connect to `user=aegis database=aegis`: /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432 (/tmp/TestGCRetriesUntilCancellation1196330369/001): dial error: dial unix /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432: connect: no such file or directory"
+2026/12/14 19:37:37 ERROR manifest GC error="failed to connect to `user=aegis database=aegis`: /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432 (/tmp/TestGCRetriesUntilCancellation1196330369/001): dial error: dial unix /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432: connect: no such file or directory"
+2026/12/14 19:37:37 ERROR manifest GC error="failed to connect to `user=aegis database=aegis`: /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432 (/tmp/TestGCRetriesUntilCancellation1196330369/001): dial error: dial unix /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432: connect: no such file or directory"
+2026/12/14 19:37:37 ERROR manifest GC error="failed to connect to `user=aegis database=aegis`: /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432 (/tmp/TestGCRetriesUntilCancellation1196330369/001): dial error: dial unix /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432: connect: no such file or directory"
+2026/12/14 19:37:37 ERROR manifest GC error="failed to connect to `user=aegis database=aegis`: /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432 (/tmp/TestGCRetriesUntilCancellation1196330369/001): dial error: dial unix /tmp/TestGCRetriesUntilCancellation1196330369/001/.s.PGSQL.5432: connect: no such file or directory"
+--- PASS: TestGCRetriesUntilCancellation (0.02s)
+=== RUN   TestHibernateEligibility
+--- PASS: TestHibernateEligibility (0.00s)
+=== RUN   TestHibernateUnavailableSkipsStore
+--- PASS: TestHibernateUnavailableSkipsStore (0.00s)
+PASS
+ok  	aegisplane/internal/control	1.036s
+=== RUN   TestCapFiveTupleTamperAndPathTraversal
+=== RUN   TestCapFiveTupleTamperAndPathTraversal/method
+=== RUN   TestCapFiveTupleTamperAndPathTraversal/host
+=== RUN   TestCapFiveTupleTamperAndPathTraversal/prefix_boundary
+=== RUN   TestCapFiveTupleTamperAndPathTraversal/body
+=== RUN   TestCapFiveTupleTamperAndPathTraversal/phase
+--- PASS: TestCapFiveTupleTamperAndPathTraversal (0.00s)
+    --- PASS: TestCapFiveTupleTamperAndPathTraversal/method (0.00s)
+    --- PASS: TestCapFiveTupleTamperAndPathTraversal/host (0.00s)
+    --- PASS: TestCapFiveTupleTamperAndPathTraversal/prefix_boundary (0.00s)
+    --- PASS: TestCapFiveTupleTamperAndPathTraversal/body (0.00s)
+    --- PASS: TestCapFiveTupleTamperAndPathTraversal/phase (0.00s)
+=== RUN   TestHibernateDimensionalBreakEvenAndHysteresis
+--- PASS: TestHibernateDimensionalBreakEvenAndHysteresis (0.00s)
+PASS
+ok  	aegisplane/internal/core	1.009s
+=== RUN   TestEgressZeroCredentialAndAmbiguousHalt
+=== RUN   TestEgressZeroCredentialAndAmbiguousHalt/inject
+=== RUN   TestEgressZeroCredentialAndAmbiguousHalt/dedup
+=== RUN   TestEgressZeroCredentialAndAmbiguousHalt/denied_header
+=== RUN   TestEgressZeroCredentialAndAmbiguousHalt/denied_vault_host
+=== RUN   TestEgressZeroCredentialAndAmbiguousHalt/missing_secret
+=== RUN   TestEgressZeroCredentialAndAmbiguousHalt/opaque_read
+=== RUN   TestEgressZeroCredentialAndAmbiguousHalt/stale_epoch
+=== RUN   TestEgressZeroCredentialAndAmbiguousHalt/opaque_disconnect
+=== RUN   TestEgressZeroCredentialAndAmbiguousHalt/opaque_retry
+=== RUN   TestEgressZeroCredentialAndAmbiguousHalt/oversize
+--- PASS: TestEgressZeroCredentialAndAmbiguousHalt (0.02s)
+    --- PASS: TestEgressZeroCredentialAndAmbiguousHalt/inject (0.00s)
+    --- PASS: TestEgressZeroCredentialAndAmbiguousHalt/dedup (0.00s)
+    --- PASS: TestEgressZeroCredentialAndAmbiguousHalt/denied_header (0.00s)
+    --- PASS: TestEgressZeroCredentialAndAmbiguousHalt/denied_vault_host (0.00s)
+    --- PASS: TestEgressZeroCredentialAndAmbiguousHalt/missing_secret (0.00s)
+    --- PASS: TestEgressZeroCredentialAndAmbiguousHalt/opaque_read (0.00s)
+    --- PASS: TestEgressZeroCredentialAndAmbiguousHalt/stale_epoch (0.00s)
+    --- PASS: TestEgressZeroCredentialAndAmbiguousHalt/opaque_disconnect (0.00s)
+    --- PASS: TestEgressZeroCredentialAndAmbiguousHalt/opaque_retry (0.00s)
+    --- PASS: TestEgressZeroCredentialAndAmbiguousHalt/oversize (0.01s)
+=== RUN   TestEgressSSRFPolicyVaultAndDrain
+--- PASS: TestEgressSSRFPolicyVaultAndDrain (0.01s)
+PASS
+ok  	aegisplane/internal/egress	1.054s
+=== RUN   TestBundlePackVerifyTamperAndTraversal
+--- PASS: TestBundlePackVerifyTamperAndTraversal (0.01s)
+PASS
+ok  	aegisplane/internal/objstore	1.027s
+?   	aegisplane/internal/obs	[no test files]
+=== RUN   TestDP2AffinityAndCrossGPUSpillover
+--- PASS: TestDP2AffinityAndCrossGPUSpillover (0.00s)
+=== RUN   TestTwoTierFairnessAndSingleGroupNoDeadlock
+--- PASS: TestTwoTierFairnessAndSingleGroupNoDeadlock (0.00s)
+=== RUN   TestFI08GPUFailoverPreservesBooked
+--- PASS: TestFI08GPUFailoverPreservesBooked (0.00s)
+=== RUN   TestParseVLLMQueueMetrics
+--- PASS: TestParseVLLMQueueMetrics (0.00s)
+=== RUN   TestQueueTelemetry
+--- PASS: TestQueueTelemetry (0.00s)
+=== RUN   TestPrefixTrieBestOf8Accounting
+--- PASS: TestPrefixTrieBestOf8Accounting (0.02s)
+=== RUN   TestPrefixTrieTailNeverDedup
+--- PASS: TestPrefixTrieTailNeverDedup (0.00s)
+=== RUN   TestPrefixTrieReleaseOnceAndRandomizedProperty
+--- PASS: TestPrefixTrieReleaseOnceAndRandomizedProperty (0.35s)
+PASS
+ok  	aegisplane/internal/router	1.386s
+=== RUN   TestPostgresInvariants
+=== RUN   TestPostgresInvariants/32_concurrent_promotions
+=== RUN   TestPostgresInvariants/epoch_update_serializes_egress_fence
+=== RUN   TestPostgresInvariants/phase_two_lost_acknowledgement
+=== RUN   TestPostgresInvariants/restrict_active_and_parent_manifests
+--- PASS: TestPostgresInvariants (0.08s)
+    --- PASS: TestPostgresInvariants/32_concurrent_promotions (0.04s)
+    --- PASS: TestPostgresInvariants/epoch_update_serializes_egress_fence (0.01s)
+    --- PASS: TestPostgresInvariants/phase_two_lost_acknowledgement (0.01s)
+    --- PASS: TestPostgresInvariants/restrict_active_and_parent_manifests (0.00s)
+PASS
+ok  	aegisplane/internal/store	1.094s
+=== RUN   TestValidateMetaHeaders
+--- PASS: TestValidateMetaHeaders (0.00s)
+=== RUN   TestStartIdempotencyAndReuse
+--- PASS: TestStartIdempotencyAndReuse (0.00s)
+=== RUN   TestStaleEpoch
+--- PASS: TestStaleEpoch (0.00s)
+=== RUN   TestSuspendBlockedByInProgressOpaque
+--- PASS: TestSuspendBlockedByInProgressOpaque (0.00s)
+=== RUN   TestForkResetsBranchEpochAndObserve
+--- PASS: TestForkResetsBranchEpochAndObserve (0.00s)
+=== RUN   TestEgressProcReapingOnKill
+--- PASS: TestEgressProcReapingOnKill (0.00s)
+=== RUN   TestSuspendUndrainsOnDriverError
+--- PASS: TestSuspendUndrainsOnDriverError (0.00s)
+PASS
+ok  	aegisplane/internal/worker	1.032s
+?   	aegisplane/migrations	[no test files]

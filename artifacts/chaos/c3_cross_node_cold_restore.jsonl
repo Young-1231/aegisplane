@@ -1,0 +1,1 @@
+{"test": "C3_cross_node_cold_restore", "actor_uid": "6aa58e71-20da-4455-8d10-9b1f6eb7a2ea", "from_worker": "worker-1 (10.20.1.191)", "to_worker": "worker-2 (10.20.1.192)", "epoch_bumped": "1->2", "recovery_total_ms_incl_15s_lease": 19119.3, "nonce_match": true, "git_diff_match": true, "guest_bg_pid_preserved": 18, "zero_split_brain_after_w1_rejoin": true}
