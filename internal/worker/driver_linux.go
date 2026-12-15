@@ -357,7 +357,11 @@ func (d *RunscDriver) Destroy(ctx context.Context, h core.SandboxHandle) error {
 	if errors.Is(err, os.ErrNotExist) {
 		err = nil
 	}
-	return errors.Join(err, os.RemoveAll(d.bundle(h.ContainerID)))
+	var subvolErr error
+	if h.WorkspacePath != "" {
+		subvolErr = DeleteSubvolume(ctx, h.WorkspacePath)
+	}
+	return errors.Join(err, subvolErr, os.RemoveAll(d.bundle(h.ContainerID)))
 }
 
 func (d *RunscDriver) Exec(ctx context.Context, h core.SandboxHandle, req core.ExecRequest) (core.ExecResult, error) {

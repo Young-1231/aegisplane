@@ -30,6 +30,10 @@ const acquireRestoreLease = `UPDATE manifests SET restore_lease_until=clock_time
 const releaseRestoreLease = `UPDATE manifests SET restore_lease_until=NULL WHERE tenant_id=$1 AND manifest_id=$2`
 const sweepExpiredPreparing = `UPDATE manifests SET state='GC_PENDING', gc_eligible_at=clock_timestamp()
  WHERE state='PREPARING' AND prepare_expires_at + $1::bigint * interval '1 microsecond' <= clock_timestamp()`
+const sweepUnreferencedCommitted = `UPDATE manifests m SET state='GC_PENDING', gc_eligible_at=clock_timestamp()
+ WHERE m.state='COMMITTED'
+ AND (m.restore_lease_until IS NULL OR m.restore_lease_until <= clock_timestamp())
+ AND ` + unreferenced
 const countInProgressOpaque = `SELECT count(*) FROM intents WHERE tenant_id=$1 AND actor_uid=$2 AND first_epoch=$3
  AND side_effect_class='OPAQUE' AND status IN ('IN_PROGRESS','AMBIGUOUS_HALT')`
 const bumpActorEpochAndState = `UPDATE actors SET epoch=epoch+1, state=$4, updated_at=clock_timestamp()
@@ -68,7 +72,9 @@ const lockCommittedManifest = `SELECT depth FROM manifests WHERE tenant_id=$1 AN
 const lockManifest = `SELECT * FROM manifests WHERE tenant_id=$1 AND manifest_id=$2 FOR NO KEY UPDATE`
 const startSnapshot = `UPDATE actors SET state='SNAP_PREPARING',updated_at=clock_timestamp()
  WHERE tenant_id=$1 AND actor_uid=$2`
-const updateActorState = `UPDATE actors SET state=$3,updated_at=clock_timestamp()
+const updateActorState = `UPDATE actors SET state=$3,
+ active_manifest_id=CASE WHEN $3='TERMINATED' THEN NULL ELSE active_manifest_id END,
+ updated_at=clock_timestamp()
  WHERE tenant_id=$1 AND actor_uid=$2`
 const insertManifest = `INSERT INTO manifests
  (tenant_id,manifest_id,actor_uid,epoch,checkpoint_seq,parent_manifest_id,depth,tier,state,

@@ -311,6 +311,11 @@ func (s *Store) SweepExpiredPreparing(ctx context.Context, grace time.Duration) 
 	return tag.RowsAffected(), err
 }
 
+func (s *Store) SweepUnreferencedCommitted(ctx context.Context) (int64, error) {
+	tag, err := s.pool.Exec(ctx, sweepUnreferencedCommitted)
+	return tag.RowsAffected(), err
+}
+
 func (s *Store) CountInProgressOpaque(ctx context.Context, tenant core.TenantID, actor core.ActorUID, epoch core.Epoch) (int, error) {
 	var count int
 	err := s.pool.QueryRow(ctx, countInProgressOpaque, tenant, actor, epoch).Scan(&count)

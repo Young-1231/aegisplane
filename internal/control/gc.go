@@ -47,6 +47,9 @@ func (g *GCWorker) RunOnce(ctx context.Context) (int, error) {
 	if _, err := g.store.SweepExpiredPreparing(ctx, g.grace); err != nil {
 		return 0, err
 	}
+	if _, err := g.store.SweepUnreferencedCommitted(ctx); err != nil {
+		return 0, err
+	}
 	leaves, err := g.store.ClaimGCPendingLeaves(ctx, g.batchLimit)
 	if err != nil {
 		return 0, err

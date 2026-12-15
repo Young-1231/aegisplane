@@ -44,6 +44,7 @@ flowchart LR
 | **Heavy-Load Tiered Restore (`512 MB` RAM / `100 MB` WS)** | `521.3 MiB` checkpoint: Suspend `1,885.2 ms`, **`WARM_LOCAL` `232.0 ms`** vs `COLD_REMOTE` `981.4 ms` (**`4.23×`** speedup), `0` leaked subvolumes | [`heavy_load_tiered_breakdown.jsonl`](artifacts/chaos/heavy_load_tiered_breakdown.jsonl) |
 | **Noisy-Neighbor Isolation (Same Host)** | Attacker fork-bomb capped at `99` PIDs, 5 GiB memory-bomb `OOMKill` (`exit 137`); victim Exec P50 `18.1 -> 17.7 ms`, cross-tenant APIs `404` | [`multitenant_noisy_neighbor.jsonl`](artifacts/chaos/multitenant_noisy_neighbor.jsonl) |
 | **16 Concurrent Live `gVisor` Sandboxes** | `13.8 MB/sandbox` (`220.2 MB` total, `146.6 MB` reclaimed on suspend); 16-create `279.3 ms`; 16-`WARM_LOCAL` restore `271.8 ms` (`P95 137.5 ms`) | [`density_16_sandboxes.jsonl`](artifacts/chaos/density_16_sandboxes.jsonl) |
+| **`C8` 4-Hour Multi-Tenant Soak (`14,415 s`)** | `7,009` actors across 6 tenants: `638` Personal cycles (`480` warm `P50 90.3 ms`, `158` cold S3 `P50 102.7 ms`, `0` fidelity fails); `1,399` Best-of-4 forks + promotes (`1.20 ms`) + egress checks (`0` leaks); `15` `kill -9` Active-Active leader failovers (`P50 252.9 ms`, `0` split-brain); `11` noisy-neighbor attacks (`Exec P99 44.5 ms`, `0` cross-tenant fails); post-GC `s3_files=0`, flat RSS (`21/24/66 MiB`) & FDs (`11/17/13`), `1` transient error | [`soak_multitenant_4h.jsonl`](artifacts/chaos/soak_multitenant_4h.jsonl) |
 
 ### Real Coding-Agent Inference Co-Scheduling (NVIDIA A800 80GB, Dual `vLLM 0.35.0`, `Qwen2.5-Coder-7B-Instruct`, Cold-APC Fair)
 
@@ -74,6 +75,7 @@ flowchart LR
   - [`004-gvisor-originexec-restore-sigkill.md`](docs/postmortems/004-gvisor-originexec-restore-sigkill.md) (gVisor `restore.go:661-671` `OriginExec` SIGKILL)
   - [`005-orphan-egress-and-remote-subvol-leak.md`](docs/postmortems/005-orphan-egress-and-remote-subvol-leak.md) (`kill -9 worker` orphaned egress UDS + `remote-*` subvolume leaks)
   - [`006-gvisor-cgroupv2-shared-slice-ebusy.md`](docs/postmortems/006-gvisor-cgroupv2-shared-slice-ebusy.md) (gVisor `cgroup_v2.go:220-245` shared parent slice `EBUSY`)
+  - [`007-longrun-btrfs-and-manifest-gc-leak.md`](docs/postmortems/007-longrun-btrfs-and-manifest-gc-leak.md) (long-horizon `workspaces/*` btrfs subvolume & terminated-actor `COMMITTED` manifest GC leak found during `C8` preflight)
 
 ---
 
