@@ -1,4 +1,4 @@
-.PHONY: build build-linux vet test py-check spike-check loc-check iface-check all
+.PHONY: build build-linux vet test py-check spike-check loc-check iface-check demo all
 
 BIN := bin/aegis
 
@@ -19,7 +19,12 @@ test:
 
 py-check:
 	python3 -m py_compile scripts/chaos/mock_upstream.py
+	python3 -m py_compile scripts/chaos/run_soak_4h.py
+	python3 -m py_compile scripts/demo_quickstart.py
 	python3 -m py_compile scripts/week0_spike/03_dual_a800_lmcache_h2d.py
+
+demo: build
+	python3 scripts/demo_quickstart.py
 
 spike-check:
 	bash -n scripts/build_rootfs.sh

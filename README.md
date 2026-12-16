@@ -1,6 +1,6 @@
 # AegisPlane-Fork
 
-A narrow, production-grade **multi-tenant cloud runtime for long-lived stateful agents** (Personal Agents & Coding Agents), written in Go (`~7.9k` non-test LoC, exact 2 core interfaces: `core.SandboxDriver` and `core.InferenceBackend`).
+A narrow, production-grade **multi-tenant cloud runtime for long-lived stateful agents** (Personal Agents & Coding Agents), written in Go (`~8.0k` non-test LoC, exact 2 core interfaces: `core.SandboxDriver` and `core.InferenceBackend`).
 
 `AegisPlane-Fork` combines:
 1. **Durable Stateful Sandbox & Tiered Lifecycle** (`gVisor runsc` + `btrfs` depth-1 CoW + PostgreSQL 16 Active-Active Control with session advisory-lock leader election + S3 `WARM_LOCAL` / `COLD_REMOTE` checkpointing)
@@ -79,17 +79,22 @@ flowchart LR
 
 ---
 
-## Build & Verification
+## Build & Quickstart
 
 ```bash
-# Build, vet, race-test, interface guard (exact 2), and LoC check
+# 1. Build, vet, race-test, interface guard (exact 2), and LoC check (~15s)
 make all && make loc-check
 
-# Verify raw artifact checksums
+# 2. Run zero-dependency live Router Quickstart (macOS/Linux, ~3s):
+#    compiles bin/aegis -mode=router against two local mock SSE backends,
+#    runs a Best-of-4 shared-prefix fanout, and verifies mid-stream Promote abort
+make demo
+
+# 3. Verify raw cloud & A800 artifact checksums
 (cd artifacts/chaos && shasum -a 256 -c SHA256SUMS.txt)
 (cd artifacts/eval  && shasum -a 256 -c SHA256SUMS.txt)
 
-# Cross-compile Linux amd64 binary for cloud KVM / GPU nodes
+# 4. Cross-compile Linux amd64 binary for cloud KVM / GPU nodes
 GOOS=linux GOARCH=amd64 go build -o bin/aegis-linux-amd64 ./cmd/aegis
 ```
 
