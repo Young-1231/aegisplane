@@ -498,7 +498,10 @@ def run_live_pg_e2e(pg_dsn: str) -> None:
                 events = json.loads(
                     mcp_rpc(8, "tools/call", {"name": "sandbox_events", "arguments": {"actor_uid": uid}})["result"]["content"][0]["text"]
                 )
-                assert any(ev.get("EventKind") == "CAPABILITY_MINT" for ev in events), f"missing CAPABILITY_MINT in {events}"
+                assert any(
+                    ev.get("event_kind") == "TOOL_PLANNED" and (ev.get("payload") or {}).get("action") == "capability_mint"
+                    for ev in events
+                ), f"missing TOOL_PLANNED capability_mint in {events}"
 
                 mcp_rpc(9, "tools/call", {"name": "sandbox_delete", "arguments": {"actor_uid": uid}})
                 print("[harness-test] Live MCP stdio + Control auto-wake + Capability E2E: PASS")

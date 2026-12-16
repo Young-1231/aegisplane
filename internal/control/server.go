@@ -873,7 +873,44 @@ func (s *Server) mintCapability(w http.ResponseWriter, r *http.Request, a store.
 	if !decode(w, r, &in) {
 		return
 	}
-	token, phase, expUnix, err := buildActorCapability(s.CapSecret, a, in, time.Now())
+	ctx := r.Context()
+	var (
+		token   string
+		phase   core.Phase
+		expUnix int64
+		epoch   core.Epoch
+	)
+	mint := func(cur store.ActorRow) error {
+		var err error
+		token, phase, expUnix, err = buildActorCapability(s.CapSecret, cur, in, time.Now())
+		if err != nil {
+			return err
+		}
+		epoch = cur.Epoch
+		if s.Store != nil {
+			return s.event(ctx, cur, cur.LastEventSeq+1, "TOOL_PLANNED", map[string]any{
+				"action":      "capability_mint",
+				"phase":       phase.String(),
+				"method":      strings.ToUpper(in.Method),
+				"host":        in.Host,
+				"path_prefix": in.PathPrefix,
+				"exp_unix":    expUnix,
+			})
+		}
+		return nil
+	}
+	var err error
+	if s.Store != nil {
+		err = s.withActorLock(ctx, a.TenantID, a.ActorUID, func(pgx.Tx) error {
+			fresh, e := s.Store.GetActor(ctx, a.TenantID, a.ActorUID)
+			if e != nil {
+				return e
+			}
+			return mint(fresh)
+		})
+	} else {
+		err = mint(a)
+	}
 	if err != nil {
 		if errors.Is(err, core.ErrCapInvalid) || errors.Is(err, core.ErrPhaseDenied) {
 			http.Error(w, err.Error(), 400)
@@ -882,18 +919,9 @@ func (s *Server) mintCapability(w http.ResponseWriter, r *http.Request, a store.
 		failure(w, err)
 		return
 	}
-	if s.Store != nil {
-		_ = s.event(r.Context(), a, a.LastEventSeq+1, "CAPABILITY_MINT", map[string]any{
-			"phase":       phase.String(),
-			"method":      strings.ToUpper(in.Method),
-			"host":        in.Host,
-			"path_prefix": in.PathPrefix,
-			"exp_unix":    expUnix,
-		})
-	}
 	reply(w, 200, map[string]any{
 		"capability": token,
-		"epoch":      a.Epoch,
+		"epoch":      epoch,
 		"phase":      phase.String(),
 		"exp_unix":   expUnix,
 	})

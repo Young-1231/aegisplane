@@ -138,7 +138,7 @@ class AegisClient:
     ) -> dict[str, Any]:
         if auto_suspend:
             actor = self.get_actor(parent_actor_uid, traceparent=traceparent)
-            if not actor.get("ActiveManifestID"):
+            if not actor.get("active_manifest_id"):
                 self.suspend(parent_actor_uid, traceparent=traceparent)
         _, _, data = self._request(
             "POST",

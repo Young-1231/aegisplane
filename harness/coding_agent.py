@@ -114,7 +114,7 @@ class CodingAgentHarness:
         base = self.client.create_actor()
         parent_uid = base["actor_uid"]
         parent_actor = self.client.get_actor(parent_uid)
-        lineage_root_id = parent_actor["LineageRootID"]
+        lineage_root_id = parent_actor["lineage_root_id"]
         setup_res = self.client.exec(parent_uid, setup_argv)
         if setup_res["exit_code"] != 0:
             raise RuntimeError(f"base setup failed: {setup_res['stderr']}")
