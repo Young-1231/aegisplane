@@ -169,7 +169,7 @@ func run(ctx context.Context, args []string) error {
 		if *interval <= 0 {
 			return errors.New("-gc-interval must be positive")
 		}
-		cs := control.NewServer(control.ServerConfig{Store: st, ObjStore: objectStore, Metrics: metrics, Hibernate: core.NewHysteresisController(core.DefaultHibernateConfig()), RouterURL: *routerURL, TenantSecrets: secrets, RuntimeFingerprint: cfg.RuntimeFingerprint, WorkspaceRoot: filepath.Join(cfg.BtrfsRoot, "workspaces"), CheckpointRoot: cfg.CheckpointRoot, UDSRoot: "/run/aegis"})
+		cs := control.NewServer(control.ServerConfig{Store: st, ObjStore: objectStore, Metrics: metrics, Hibernate: core.NewHysteresisController(core.DefaultHibernateConfig()), RouterURL: *routerURL, TenantSecrets: secrets, CapSecret: []byte(*capSecret), RuntimeFingerprint: cfg.RuntimeFingerprint, WorkspaceRoot: filepath.Join(cfg.BtrfsRoot, "workspaces"), CheckpointRoot: cfg.CheckpointRoot, UDSRoot: "/run/aegis"})
 		handler = cs.Handler()
 		runLoops := func(loopCtx context.Context) error {
 			g, gctx := errgroup.WithContext(loopCtx)

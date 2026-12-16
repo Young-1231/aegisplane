@@ -27,10 +27,12 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Build, vet, race tests (with PG16), quickstart demo, and interface guard
+      - name: Build, vet, race tests (with PG16), quickstart demo, harness E2E, and interface guard
         env:
           AEGIS_TEST_PG: postgres://aegis:aegis@127.0.0.1:5432/aegis?sslmode=disable
-        run: make all && make demo && make loc-check
+        run: |
+          command -v psql >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+          make all && make demo && make test-harness && make loc-check
       - name: Verify raw evidence checksums
         run: |
           (cd artifacts/chaos && sha256sum -c SHA256SUMS.txt)

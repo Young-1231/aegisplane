@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -31,6 +32,7 @@ type ServerConfig struct {
 	Hibernate                                                  *core.HysteresisController
 	RouterURL                                                  string
 	TenantSecrets                                              map[core.TenantID][]byte
+	CapSecret                                                  []byte
 	RuntimeFingerprint, WorkspaceRoot, CheckpointRoot, UDSRoot string
 }
 
@@ -41,6 +43,7 @@ type Server struct {
 	Hibernate                                                  *core.HysteresisController
 	RouterURL                                                  string
 	TenantSecrets                                              map[core.TenantID][]byte
+	CapSecret                                                  []byte
 	RuntimeFingerprint, WorkspaceRoot, CheckpointRoot, UDSRoot string
 	wake                                                       singleflight.Group
 	HTTPClient                                                 *http.Client
@@ -53,7 +56,7 @@ func NewServer(cfg ServerConfig) *Server {
 	if cfg.HTTPClient == nil {
 		cfg.HTTPClient = &http.Client{Timeout: 30 * time.Second}
 	}
-	return &Server{Store: cfg.Store, ObjStore: cfg.ObjStore, Metrics: cfg.Metrics, Hibernate: cfg.Hibernate, RouterURL: cfg.RouterURL, TenantSecrets: cfg.TenantSecrets, RuntimeFingerprint: cfg.RuntimeFingerprint, WorkspaceRoot: cfg.WorkspaceRoot, CheckpointRoot: cfg.CheckpointRoot, UDSRoot: cfg.UDSRoot, HTTPClient: cfg.HTTPClient}
+	return &Server{Store: cfg.Store, ObjStore: cfg.ObjStore, Metrics: cfg.Metrics, Hibernate: cfg.Hibernate, RouterURL: cfg.RouterURL, TenantSecrets: cfg.TenantSecrets, CapSecret: cfg.CapSecret, RuntimeFingerprint: cfg.RuntimeFingerprint, WorkspaceRoot: cfg.WorkspaceRoot, CheckpointRoot: cfg.CheckpointRoot, UDSRoot: cfg.UDSRoot, HTTPClient: cfg.HTTPClient}
 }
 
 func reply(w http.ResponseWriter, status int, v any) {
@@ -104,7 +107,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /v1/fork_groups", s.fork)
 	m.HandleFunc("POST /v1/fork_groups/{gid}/promote", s.promote)
 	m.HandleFunc("POST /sicp/tool-imminent", s.tool)
-	for _, route := range []string{"POST /v1/actors/{uid}/exec", "GET /v1/actors/{uid}", "GET /v1/actors/{uid}/events", "POST /v1/actors/{uid}/suspend", "POST /v1/actors/{uid}/restore", "DELETE /v1/actors/{uid}"} {
+	for _, route := range []string{"POST /v1/actors/{uid}/exec", "POST /v1/actors/{uid}/capabilities", "GET /v1/actors/{uid}", "GET /v1/actors/{uid}/events", "POST /v1/actors/{uid}/suspend", "POST /v1/actors/{uid}/restore", "DELETE /v1/actors/{uid}"} {
 		m.HandleFunc(route, s.actor)
 	}
 	return obs.WrapHTTP(m, "control")
@@ -271,6 +274,10 @@ func (s *Server) actor(w http.ResponseWriter, r *http.Request) {
 		case "POST":
 			if strings.HasSuffix(r.URL.Path, "/exec") {
 				s.exec(w, r, a)
+				return
+			}
+			if strings.HasSuffix(r.URL.Path, "/capabilities") {
+				s.mintCapability(w, r, a)
 				return
 			}
 			var v any
@@ -751,20 +758,145 @@ func (s *Server) exec(w http.ResponseWriter, r *http.Request, a store.ActorRow) 
 	if !decode(w, r, &q) {
 		return
 	}
-	_, wr, err := s.location(r.Context(), a)
+	ctx := r.Context()
+	wakeTier := "HOT"
+	switch a.State {
+	case core.StateDraining, core.StateTerminated:
+		failure(w, core.ErrStaleBranch)
+		return
+	case core.StateWarmLocal, core.StateColdRemote, core.StateRecovering, core.StateWaking:
+		var restored any
+		if err := s.withActorLock(ctx, a.TenantID, a.ActorUID, func(pgx.Tx) error {
+			var e error
+			restored, e = s.restoreOpts(ctx, a.TenantID, a.ActorUID, false, false)
+			return e
+		}); err != nil {
+			failure(w, err)
+			return
+		}
+		if m, ok := restored.(map[string]any); ok {
+			if tier, ok := m["restore_tier"].(string); ok && tier != "" {
+				wakeTier = tier
+			}
+		}
+		fresh, err := s.Store.GetActor(ctx, a.TenantID, a.ActorUID)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		a = fresh
+	}
+	_, wr, err := s.location(ctx, a)
 	if err != nil {
 		failure(w, err)
 		return
 	}
-	result, err := s.workerClient(wr.Endpoint).Exec(r.Context(), rpcMeta(r.Context(), a, wr), a.ActorUID.String(), q)
+	result, err := s.workerClient(wr.Endpoint).Exec(ctx, rpcMeta(ctx, a, wr), a.ActorUID.String(), q)
 	if err == nil {
-		err = s.Store.TouchActorActivity(r.Context(), a.TenantID, a.ActorUID)
+		err = s.Store.TouchActorActivity(ctx, a.TenantID, a.ActorUID)
 	}
 	if err != nil {
 		failure(w, err)
 		return
 	}
+	w.Header().Set("X-Aegis-Wake-Tier", wakeTier)
 	reply(w, 200, result)
+}
+
+type capMintRequest struct {
+	Method     string `json:"method"`
+	Host       string `json:"host"`
+	PathPrefix string `json:"path_prefix"`
+	BodySHA256 string `json:"body_sha256"`
+	Phase      string `json:"phase"`
+	TTLS       int    `json:"ttl_s"`
+}
+
+func buildActorCapability(secret []byte, a store.ActorRow, in capMintRequest, now time.Time) (string, core.Phase, int64, error) {
+	if len(secret) == 0 {
+		return "", 0, 0, core.ErrNotSupported
+	}
+	if a.State == core.StateDraining || a.State == core.StateTerminated {
+		return "", 0, 0, core.ErrStaleBranch
+	}
+	if a.State != core.StateHotActive {
+		return "", 0, 0, core.ErrSuspendRaced
+	}
+	phase, err := core.ParsePhase(strings.ToUpper(strings.TrimSpace(in.Phase)))
+	if err != nil {
+		return "", 0, 0, err
+	}
+	ttl := in.TTLS
+	if ttl == 0 {
+		ttl = 60
+	}
+	if ttl < 1 || ttl > 300 {
+		return "", 0, 0, core.ErrCapInvalid
+	}
+	var bodyHash [32]byte
+	if in.BodySHA256 == "" {
+		bodyHash = sha256.Sum256(nil)
+	} else {
+		raw, err := hex.DecodeString(strings.TrimSpace(in.BodySHA256))
+		if err != nil || len(raw) != 32 {
+			return "", 0, 0, core.ErrCapInvalid
+		}
+		copy(bodyHash[:], raw)
+	}
+	var groupID core.ForkGroupID
+	if a.ForkGroupID != nil {
+		groupID = *a.ForkGroupID
+	}
+	expUnix := now.Add(time.Duration(ttl) * time.Second).Unix()
+	token, err := core.MintCap(secret, core.Cap{
+		Version:    1,
+		Method:     in.Method,
+		Host:       in.Host,
+		PathPrefix: in.PathPrefix,
+		BodySHA256: bodyHash,
+		Phase:      phase,
+		Tenant:     a.TenantID,
+		Actor:      a.ActorUID,
+		Branch:     a.ActorUID,
+		Group:      groupID,
+		Epoch:      a.Epoch,
+		ExpUnix:    expUnix,
+	})
+	if err != nil {
+		return "", 0, 0, err
+	}
+	return token, phase, expUnix, nil
+}
+
+func (s *Server) mintCapability(w http.ResponseWriter, r *http.Request, a store.ActorRow) {
+	var in capMintRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	token, phase, expUnix, err := buildActorCapability(s.CapSecret, a, in, time.Now())
+	if err != nil {
+		if errors.Is(err, core.ErrCapInvalid) || errors.Is(err, core.ErrPhaseDenied) {
+			http.Error(w, err.Error(), 400)
+			return
+		}
+		failure(w, err)
+		return
+	}
+	if s.Store != nil {
+		_ = s.event(r.Context(), a, a.LastEventSeq+1, "CAPABILITY_MINT", map[string]any{
+			"phase":       phase.String(),
+			"method":      strings.ToUpper(in.Method),
+			"host":        in.Host,
+			"path_prefix": in.PathPrefix,
+			"exp_unix":    expUnix,
+		})
+	}
+	reply(w, 200, map[string]any{
+		"capability": token,
+		"epoch":      a.Epoch,
+		"phase":      phase.String(),
+		"exp_unix":   expUnix,
+	})
 }
 func (s *Server) registerLineage(ctx context.Context, t core.TenantID, l core.LineageRootID, g core.ForkGroupID, n int) (core.BackendID, error) {
 	if s.RouterURL == "" {

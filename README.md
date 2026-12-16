@@ -60,6 +60,17 @@ flowchart LR
 
 ---
 
+## Agent Harness Integration (`harness/`)
+
+`AegisPlane-Fork` keeps `internal/` pure runtime (`exact 2` core interfaces) and exposes thin, stdlib-only adapters in [`harness/`](harness/README.md) for real 2026 agent harnesses:
+
+- **MCP Server (`harness/aegis_mcp.py`)**: JSON-RPC 2.0 stdio adapter pluggable into **Claude Code** (`claude mcp add`) and **Codex CLI** (`codex mcp add`) exposing `sandbox_create`, `sandbox_exec` (transparently auto-wakes dormant `WARM_LOCAL`/`COLD_REMOTE` sandboxes via `X-Aegis-Wake-Tier`), `sandbox_suspend`, `sandbox_restore`, `sandbox_fork`, `sandbox_promote`, `sandbox_issue_capability` (`POST /v1/actors/{uid}/capabilities`), `sandbox_events`, and `sandbox_delete`.
+- **Code Agent Harness (`harness/coding_agent.py`)**: Best-of-N speculative coding loop (CoW `fork_group` → concurrent shared-prefix Router SSE → in-sandbox test verify → atomic `Promote` cancelling losing SSE streams → `COMMIT`-phase zero-credential capability).
+- **Personal Agent Harness (`harness/personal_agent.py`)**: Long-lived stateful session manager (`session_id -> actor_uid` persistence → idle hibernation → `/sicp/tool-imminent` pre-wake → transparent auto-wake exec → `READ`/`COMMIT` phase-scoped capabilities).
+- **Live E2E Suite (`make test-harness`)**: Runs in GitHub Actions CI against real `bin/aegis -mode=control`, `PostgreSQL 16`, and `bin/aegis -mode=router`.
+
+---
+
 ## Documentation
 
 - **Evidence Ledger**: [`docs/evidence-ledger.md`](docs/evidence-ledger.md) (every claim mapped to artifact + SHA-256 + honest limits)
@@ -87,10 +98,10 @@ flowchart LR
 # 1. Build, vet, race-test, interface guard (exact 2), and LoC check (~15s)
 make all && make loc-check
 
-# 2. Run zero-dependency live Router Quickstart (macOS/Linux, ~3s):
+# 2. Run zero-dependency live Router Quickstart & Harness tests (macOS/Linux, ~3s):
 #    compiles bin/aegis -mode=router against two local mock SSE backends,
 #    runs a Best-of-4 shared-prefix fanout, and verifies mid-stream Promote abort
-make demo
+make demo && make test-harness
 
 # 3. Verify raw cloud & A800 artifact checksums
 (cd artifacts/chaos && shasum -a 256 -c SHA256SUMS.txt)
