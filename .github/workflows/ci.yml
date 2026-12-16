@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: aegis
+          POSTGRES_PASSWORD: aegis
+          POSTGRES_DB: aegis
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aegis -d aegis"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build, vet, race tests (with PG16), quickstart demo, and interface guard
+        env:
+          AEGIS_TEST_PG: postgres://aegis:aegis@127.0.0.1:5432/aegis?sslmode=disable
+        run: make all && make demo && make loc-check
+      - name: Verify raw evidence checksums
+        run: |
+          (cd artifacts/chaos && sha256sum -c SHA256SUMS.txt)
+          (cd artifacts/eval  && sha256sum -c SHA256SUMS.txt)

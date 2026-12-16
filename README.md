@@ -1,5 +1,7 @@
 # AegisPlane-Fork
 
+[![CI](https://github.com/Young-1231/aegisplane/actions/workflows/ci.yml/badge.svg)](https://github.com/Young-1231/aegisplane/actions/workflows/ci.yml)
+
 A narrow, production-grade **multi-tenant cloud runtime for long-lived stateful agents** (Personal Agents & Coding Agents), written in Go (`~8.0k` non-test LoC, exact 2 core interfaces: `core.SandboxDriver` and `core.InferenceBackend`).
 
 `AegisPlane-Fork` combines:
