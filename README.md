@@ -46,13 +46,16 @@ The [evidence ledger](docs/evidence-ledger.md) records scope and provenance gaps
 | [Agent](artifacts/personal/agent/) | Three repair tasks completed real model/tool loops and passed exported-patch tests in clean local copies. This is a three-task demonstration. |
 | [Repository safety](artifacts/personal/repo-safety/) | Hostile archives were rejected and guest Git metadata tampering left protected-baseline diff unchanged. |
 | [GPU outage](artifacts/personal/gpu-outage/) | Session operations continued during a model/tunnel outage and inference subsequently recovered. |
-| [Performance and failed soak](artifacts/personal/perf/) | Eleven concurrent-lifecycle samples completed. The remote forwarded soak completed **1/20**, with **19 failures**. A separate local 20/20 survives only as an unverified summary. |
+| [Performance and failed soak](artifacts/personal/perf/) | Eleven concurrent-lifecycle samples completed. The initial remote forwarded soak completed **1/20**, with **19 failures**. A separate local 20/20 survives only as an unverified summary. |
+| [Worker restart](artifacts/personal/worker-restart/) | Live `aegis-worker` restart mid-session preserved guest state; rehydrated handle served `exec`, `diff`, `suspend`, `resume` and `destroy` cleanly. |
+| [Working-set curve](artifacts/personal/workingset/) | 64 / 256 / 512 MiB touched guest RAM (3 cycles each, `9/9` PASS): median `suspend/restore` `1131/1062 ms`, `1501/1398 ms`, `2606/2293 ms` (`1.87–2.90 MB` checkpoints). |
+| [60-minute soak](artifacts/personal/soak60/) | Clean commit `a4ad502` (`git_dirty: false`), default 1m GC & 15m marker retention: `30/30` cycles, `6/6` forwarded `Qwen3.5-9B` checks, `0` failures across `121` samples; markers bounded `24→39→22` (`0` expired), btrfs free flat at `39.32 GiB`, RSS flat (`~21–22 MiB`). |
 
 Old personal runs omit dirty-source and deployed-binary hashes and model revisions. Their recorded Git HEAD predates the added personal features. Checksums preserve those files but cannot establish their precise build provenance. Inference latency variation lacks cache-hit counters and a controlled cache comparison.
 
 Successful Worker RPC responses are retained for 15 minutes by default (`-ops-retention`). Duplicate in-flight operation IDs share one execution. Marker GC runs at least once per minute, with snapshot markers also reaped during manifest deletion or permanent actor destruction when idle. Marker storage scales with the request rate over that window. A crash between a runtime side effect and durable marker persistence can cause repeated execution. Retries after expiry have no replay guarantee. This is a bounded replay cache with a documented crash window.
 
-Worker startup now recovers handles from current database ownership/epoch and matching live runsc PIDs before advertising its new incarnation. Unit coverage accompanies the change. Live Worker-restart validation, the new default-GC 60-minute soak and the personal 64/256/512 MiB curve remain to be run using [the experiment runner](harness/run_personal_soak.py). Cross-Worker recovery of the personal private Git baseline is unsupported.
+Worker startup recovers handles from current database ownership/epoch and matching live runsc PIDs before advertising its new incarnation, verified by unit tests and live execution via [the experiment runner](harness/run_personal_soak.py). Cross-Worker recovery of the personal private Git baseline is unsupported.
 
 ```bash
 python3 harness/run_personal_soak.py soak --duration-minutes 60 \
