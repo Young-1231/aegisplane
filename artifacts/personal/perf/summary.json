@@ -1,0 +1,286 @@
+{
+  "started_utc": "2026-12-18T11:14:29.953602+00:00",
+  "bench1_concurrency": {
+    "c1": {
+      "concurrency": 1,
+      "passed": 1,
+      "total": 1,
+      "wall_ms": 20036.8,
+      "errors": [],
+      "create_repo_ms": {
+        "n": 1,
+        "p50_ms": 1067.0,
+        "p95_ms": 1067.0,
+        "max_ms": 1067.0
+      },
+      "exec_ms": {
+        "n": 1,
+        "p50_ms": 1337.2,
+        "p95_ms": 1337.2,
+        "max_ms": 1337.2
+      },
+      "suspend_ms": {
+        "n": 1,
+        "p50_ms": 833.1,
+        "p95_ms": 833.1,
+        "max_ms": 833.1
+      },
+      "resume_ms": {
+        "n": 1,
+        "p50_ms": 806.8,
+        "p95_ms": 806.8,
+        "max_ms": 806.8
+      },
+      "diff_ms": {
+        "n": 1,
+        "p50_ms": 722.6,
+        "p95_ms": 722.6,
+        "max_ms": 722.6
+      },
+      "destroy_ms": {
+        "n": 1,
+        "p50_ms": 15264.2,
+        "p95_ms": 15264.2,
+        "max_ms": 15264.2
+      }
+    },
+    "c4": {
+      "concurrency": 4,
+      "passed": 4,
+      "total": 4,
+      "wall_ms": 59700.3,
+      "errors": [],
+      "create_repo_ms": {
+        "n": 4,
+        "p50_ms": 1259.7,
+        "p95_ms": 1266.8,
+        "max_ms": 1266.8
+      },
+      "exec_ms": {
+        "n": 4,
+        "p50_ms": 1813.8,
+        "p95_ms": 1847.8,
+        "max_ms": 1847.8
+      },
+      "suspend_ms": {
+        "n": 4,
+        "p50_ms": 860.0,
+        "p95_ms": 871.4,
+        "max_ms": 871.4
+      },
+      "resume_ms": {
+        "n": 4,
+        "p50_ms": 871.8,
+        "p95_ms": 878.6,
+        "max_ms": 878.6
+      },
+      "diff_ms": {
+        "n": 4,
+        "p50_ms": 608.0,
+        "p95_ms": 608.1,
+        "max_ms": 608.1
+      },
+      "destroy_ms": {
+        "n": 4,
+        "p50_ms": 54316.4,
+        "p95_ms": 54327.4,
+        "max_ms": 54327.4
+      }
+    },
+    "c6": {
+      "concurrency": 6,
+      "passed": 6,
+      "total": 6,
+      "wall_ms": 60455.5,
+      "errors": [],
+      "create_repo_ms": {
+        "n": 6,
+        "p50_ms": 1519.6,
+        "p95_ms": 1530.6,
+        "max_ms": 1530.6
+      },
+      "exec_ms": {
+        "n": 6,
+        "p50_ms": 2547.0,
+        "p95_ms": 2954.9,
+        "max_ms": 2954.9
+      },
+      "suspend_ms": {
+        "n": 6,
+        "p50_ms": 1010.0,
+        "p95_ms": 1239.9,
+        "max_ms": 1239.9
+      },
+      "resume_ms": {
+        "n": 6,
+        "p50_ms": 977.5,
+        "p95_ms": 1015.8,
+        "max_ms": 1015.8
+      },
+      "diff_ms": {
+        "n": 6,
+        "p50_ms": 620.3,
+        "p95_ms": 887.1,
+        "max_ms": 887.1
+      },
+      "destroy_ms": {
+        "n": 6,
+        "p50_ms": 53317.8,
+        "p95_ms": 54277.3,
+        "max_ms": 54277.3
+      }
+    }
+  },
+  "ecs_after_bench1": {
+    "btrfs_used_mb": 195,
+    "btrfs_avail_mb": 40265,
+    "workspaces": 0,
+    "checkpoints": 0,
+    "repositories": 0,
+    "operations": 97,
+    "runsc_containers": 0,
+    "worker_rss_kb": 22316,
+    "control_rss_kb": 23976,
+    "pg_conns": 7,
+    "label": "after_bench1"
+  },
+  "bench2_inference": {
+    "ecs_to_4090_tunnel_rtt_ms": {
+      "n": 10,
+      "p50_ms": 241.0,
+      "p95_ms": 320.0,
+      "max_ms": 320.0
+    },
+    "turn1_cold": {
+      "turn": 1,
+      "status": 200,
+      "latency_ms": 1562.5,
+      "prompt_tokens": 4482,
+      "completion_tokens": 16
+    },
+    "turns2_to_10_cached_latency_ms": {
+      "n": 9,
+      "p50_ms": 1193.4,
+      "p95_ms": 1747.9,
+      "max_ms": 1747.9
+    },
+    "turns2_to_10_prompt_tokens_range": [
+      4526,
+      4887
+    ],
+    "burst_4way": {
+      "admitted_200": 1,
+      "rejected_503_retry_after": 3,
+      "results": [
+        {
+          "idx": 0,
+          "status": 503,
+          "retry_after": "1",
+          "latency_ms": 706.7
+        },
+        {
+          "idx": 1,
+          "status": 200,
+          "retry_after": "",
+          "latency_ms": 2293.5
+        },
+        {
+          "idx": 2,
+          "status": 503,
+          "retry_after": "1",
+          "latency_ms": 707.1
+        },
+        {
+          "idx": 3,
+          "status": 503,
+          "retry_after": "1",
+          "latency_ms": 706.9
+        }
+      ]
+    }
+  },
+  "bench3_soak_20cycles": {
+    "mode": "ecs_local_gc_5s",
+    "passed": 20,
+    "total": 20,
+    "errors": [],
+    "snapshots": {
+      "start": {
+        "label": "soak_start",
+        "btrfs_used_mb": 194,
+        "btrfs_avail_mb": 40265,
+        "workspaces": 0,
+        "checkpoints": 0,
+        "repositories": 0,
+        "operations": 105,
+        "runsc_containers": 0,
+        "worker_rss_kb": 22020,
+        "control_rss_kb": 22104,
+        "pg_conns": 6
+      },
+      "mid_10": {
+        "label": "soak_mid_10",
+        "btrfs_used_mb": 195,
+        "btrfs_avail_mb": 40265,
+        "workspaces": 0,
+        "checkpoints": 0,
+        "repositories": 0,
+        "operations": 145,
+        "runsc_containers": 0,
+        "worker_rss_kb": 22036,
+        "control_rss_kb": 22616,
+        "pg_conns": 5
+      },
+      "end_20": {
+        "label": "soak_end_20",
+        "btrfs_used_mb": 194,
+        "btrfs_avail_mb": 40265,
+        "workspaces": 0,
+        "checkpoints": 0,
+        "repositories": 0,
+        "operations": 185,
+        "runsc_containers": 0,
+        "worker_rss_kb": 22568,
+        "control_rss_kb": 22716,
+        "pg_conns": 5
+      }
+    },
+    "create_repo_ms": {
+      "n": 20,
+      "p50_ms": 216.8,
+      "p95_ms": 227.6,
+      "max_ms": 227.6
+    },
+    "exec_ms": {
+      "n": 20,
+      "p50_ms": 877.4,
+      "p95_ms": 910.5,
+      "max_ms": 912.6
+    },
+    "suspend_ms": {
+      "n": 20,
+      "p50_ms": 241.3,
+      "p95_ms": 251.3,
+      "max_ms": 254.9
+    },
+    "resume_ms": {
+      "n": 20,
+      "p50_ms": 188.9,
+      "p95_ms": 207.8,
+      "max_ms": 214.5
+    },
+    "diff_ms": {
+      "n": 20,
+      "p50_ms": 27.4,
+      "p95_ms": 29.7,
+      "max_ms": 63.9
+    },
+    "destroy_ms": {
+      "n": 20,
+      "p50_ms": 3149.3,
+      "p95_ms": 4148.9,
+      "max_ms": 5149.8
+    }
+  },
+  "finished_utc": "2026-12-18T11:19:10.953395+00:00"
+}
