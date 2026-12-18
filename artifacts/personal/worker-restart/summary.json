@@ -1,0 +1,859 @@
+{
+  "ok": true,
+  "error": "",
+  "raw_sha256": "307d58a101a0d7cee02227ed37ed95077808f1c3434a0cfa2b20a8c6d7445353",
+  "record_count": 37,
+  "working_set_medians": {
+    "0": {
+      "suspend_ms": 790.5,
+      "restore_ms": 776.8,
+      "checkpoint_bytes": 1728623
+    }
+  },
+  "records": [
+    {
+      "config": {
+        "backend_url": "http://127.0.0.1:8000",
+        "control_port": 8080,
+        "ecs_ssh": "aegis-ecs",
+        "evidence_dir": "artifacts/personal/worker-restart",
+        "gpu_ssh": "gpu-pod",
+        "max_fds": 1024,
+        "max_marker_mib": 64,
+        "max_pg_connections": 64,
+        "max_service_rss_mib": 512,
+        "min_disk_gib": 3,
+        "min_ram_mib": 1024,
+        "model": "aegis-coder",
+        "ops_retention_seconds": 900,
+        "router_port": 8082,
+        "scenario": "worker-restart",
+        "storage_root": "/var/lib/aegis"
+      },
+      "seq": 1,
+      "source": {
+        "errors": [],
+        "git_commit": "ae4031be72fcbf8eff8ed36bf5a6e36dc5e7673d",
+        "git_diff_sha256": "ad8ae359fad7d0e852fc1ba614893b690a0bc6be24b6656d862aa3d22a55d4ac",
+        "git_dirty": true,
+        "git_status": " M README.md\n M artifacts/personal/perf/SHA256SUMS.txt\n M artifacts/personal/perf/summary.json\n M cmd/aegis/main.go\n M cmd/aegis/run.go\n M cmd/aegis/session.go\n M cmd/aegis/session_test.go\n M deploy/personal/README.md\n M deploy/personal/run-vllm.sh\n M docs/evidence-ledger.md\n M harness/README.md\n M harness/test_personal_e2e.py\n M internal/store/store.go\n M internal/store/store_pg_test.go\n M internal/worker/driver_linux.go\n M internal/worker/driver_linux_test.go\n M internal/worker/server.go\n?? artifacts/personal/perf/README.md\n?? artifacts/personal/perf/ecs-local-summary-only.json\n?? artifacts/personal/perf/summarize.py\n?? harness/run_personal_soak.py\n?? harness/test_personal_runners.py\n?? internal/worker/lifecycle.go\n?? internal/worker/lifecycle_test.go\n",
+        "untracked_sha256": {
+          "artifacts/personal/perf/README.md": "de8fa573ce484901a2e456abf6222355adf80d73c3601ae9d039f7a39a529d5c",
+          "artifacts/personal/perf/ecs-local-summary-only.json": "1801301459074c6b805e05565d960126ac2ba1eb097f5319c82ab7385a2d7edc",
+          "artifacts/personal/perf/summarize.py": "7cdaf2356a19d4412c3f3f771a0a807c74beba517a9759038d2fc8db0c339337",
+          "harness/run_personal_soak.py": "ea9ebd785ad99c386658b05e2bcc825b3bb04cd7e5a638fa67f99b8e41a03e46",
+          "harness/test_personal_runners.py": "7f0be3191bf9ebfa57080ae13f37f9e0ec4f887a1381f9cc0ab90043da48a923",
+          "internal/worker/lifecycle.go": "f140eaefa83baf6ae2815eb682f20f87a942debf6aacfe9d824810a946d6cf18",
+          "internal/worker/lifecycle_test.go": "dbc80ddae424bc18846c70238592a2564b02b50b60468689ef9b5bf0ba3ed9a3"
+        }
+      },
+      "type": "run_start",
+      "utc": "2026-12-18T12:18:58.798356+00:00"
+    },
+    {
+      "argv": [
+        "ssh",
+        "-NT",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "StrictHostKeyChecking=yes",
+        "-o",
+        "ConnectTimeout=10",
+        "-o",
+        "ExitOnForwardFailure=yes",
+        "-o",
+        "ServerAliveInterval=15",
+        "-o",
+        "ServerAliveCountMax=2",
+        "-L",
+        "127.0.0.1:61518:127.0.0.1:8080",
+        "-L",
+        "127.0.0.1:61519:127.0.0.1:8082",
+        "aegis-ecs"
+      ],
+      "pid": 39167,
+      "seq": 2,
+      "type": "forward_start",
+      "utc": "2026-12-18T12:18:58.800989+00:00"
+    },
+    {
+      "body": "{\"ok\":true}\n",
+      "duration_ms": 505.9,
+      "method": "GET",
+      "ok": true,
+      "path": "/healthz",
+      "seq": 3,
+      "status": 200,
+      "type": "http",
+      "utc": "2026-12-18T12:18:59.415698+00:00"
+    },
+    {
+      "observed": {
+        "ecs": {
+          "argv": [
+            "ssh",
+            "-T",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "ConnectTimeout=10",
+            "aegis-ecs",
+            "sudo -n python3 -c '\nimport hashlib,importlib.metadata,json,os,pathlib,subprocess,sys,urllib.request\nrole=sys.argv[1]\nout={\"binaries\":{},\"vllm_processes\":[],\"model_cache_refs\":{},\"probe_python\":sys.executable}\nfor service in ((\"aegis-control\",\"aegis-worker\",\"aegis-router\") if role==\"ecs\" else ()):\n p=subprocess.run([\"systemctl\",\"show\",service,\"--property=MainPID\",\"--value\"],capture_output=True,text=True)\n try:\n  pid=int(p.stdout); exe=pathlib.Path(f\"/proc/{pid}/exe\")\n  out[\"binaries\"][service]={\"pid\":pid,\"path\":os.readlink(exe),\"sha256\":hashlib.sha256(exe.read_bytes()).hexdigest()}\n  try:\n   build=subprocess.run([\"go\",\"version\",\"-m\",str(exe)],capture_output=True,text=True)\n   out[\"binaries\"][service][\"build\"]={\"returncode\":build.returncode,\"stdout\":build.stdout,\"stderr\":build.stderr}\n  except OSError as e: out[\"binaries\"][service][\"build\"]={\"error\":str(e)}\n except (ValueError,OSError) as e: out[\"binaries\"][service]={\"error\":str(e),\"systemctl_stderr\":p.stderr}\nfor proc in pathlib.Path('\"'\"'/proc'\"'\"').glob('\"'\"'[0-9]*'\"'\"'):\n try: argv=(proc/'\"'\"'cmdline'\"'\"').read_bytes().decode().strip('\"'\"'\\0'\"'\"').split('\"'\"'\\0'\"'\"')\n except (OSError,UnicodeError): continue\n if not (any(pathlib.Path(a).name=='\"'\"'vllm'\"'\"' for a in argv[:3]) and '\"'\"'serve'\"'\"' in argv): continue\n row={'\"'\"'pid'\"'\"':int(proc.name),'\"'\"'argv'\"'\"':argv}\n out['\"'\"'vllm_processes'\"'\"'].append(row)\n try:\n  executable=pathlib.Path(argv[0])\n  if executable.is_file() and executable.name.startswith('\"'\"'python'\"'\"'):\n   interpreter=str(executable)\n  else:\n   interpreter=executable.read_text().splitlines()[0].removeprefix('\"'\"'#!'\"'\"')\n  versions=subprocess.run([interpreter,'\"'\"'-c'\"'\"',\"import importlib.metadata,json; print(json.dumps({p:importlib.metadata.version(p) for p in ('\"'\"'vllm'\"'\"','\"'\"'torch'\"'\"','\"'\"'triton'\"'\"')}))\"],capture_output=True,text=True)\n  row['\"'\"'runtime_versions'\"'\"']={'\"'\"'returncode'\"'\"':versions.returncode,'\"'\"'stdout'\"'\"':versions.stdout,'\"'\"'stderr'\"'\"':versions.stderr}\n except OSError as e: row['\"'\"'probe_error'\"'\"']=str(e)\nfor package in ('\"'\"'vllm'\"'\"','\"'\"'torch'\"'\"','\"'\"'triton'\"'\"'):\n try: out[package]=importlib.metadata.version(package)\n except importlib.metadata.PackageNotFoundError: out[package]=None\nfor root in (pathlib.Path.home()/'\"'\"'.cache/huggingface/hub'\"'\"',pathlib.Path(os.environ.get('\"'\"'HF_HUB_CACHE'\"'\"','\"'\"'/nonexistent'\"'\"'))):\n for ref in root.glob('\"'\"'models--*/refs/*'\"'\"'):\n  if ref.is_file(): out['\"'\"'model_cache_refs'\"'\"'][str(ref)]=ref.read_text().strip()\ntry:\n p=subprocess.run(['\"'\"'nvidia-smi'\"'\"','\"'\"'--query-gpu=name,uuid,driver_version,memory.total'\"'\"','\"'\"'--format=csv,noheader'\"'\"'],capture_output=True,text=True)\n out['\"'\"'gpu'\"'\"']={'\"'\"'returncode'\"'\"':p.returncode,'\"'\"'stdout'\"'\"':p.stdout,'\"'\"'stderr'\"'\"':p.stderr}\nexcept OSError as e: out['\"'\"'gpu'\"'\"']={'\"'\"'error'\"'\"':str(e)}\ntry:\n with urllib.request.urlopen('\"'\"'http://127.0.0.1:8000/version'\"'\"',timeout=5) as response: out['\"'\"'served_version'\"'\"']=json.load(response)\nexcept OSError as e: out['\"'\"'served_version'\"'\"']={'\"'\"'error'\"'\"':str(e)}\nprint(json.dumps(out))\n' ecs"
+          ],
+          "observed": {
+            "binaries": {
+              "aegis-control": {
+                "build": {
+                  "returncode": 0,
+                  "stderr": "",
+                  "stdout": "/proc/76508/exe: go1.26.0\n\tpath\taegisplane/cmd/aegis\n\tmod\taegisplane\t(devel)\t\n\tdep\tgithub.com/beorn7/perks\tv1.0.1\th1:VlbKKnNfV8bJzeqoa4cOKqO6bYr3WgKZxO8Z16+hsOM=\n\tdep\tgithub.com/cespare/xxhash/v2\tv2.3.0\th1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=\n\tdep\tgithub.com/dustin/go-humanize\tv1.0.1\th1:GzkhY7T5VNhEkwH0PVJgjz+fX1rhBrR7pRT3mDkpeCY=\n\tdep\tgithub.com/google/uuid\tv1.6.0\th1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=\n\tdep\tgithub.com/jackc/pgpassfile\tv1.0.0\th1:/6Hmqy13Ss2zCq62VdNG8tM1wchn8zjSGOBJ6icpsIM=\n\tdep\tgithub.com/jackc/pgservicefile\tv0.0.0-20240606120523-5a60cdf6a761\th1:iCEnooe7UlwOQYpKFhBabPMi4aNAfoODPEFNiAnClxo=\n\tdep\tgithub.com/jackc/pgx/v5\tv5.13.0\th1:Hl08k64maU0nrRyVUEbwCnK6/gT0EhMrtAqBHz9/gA4=\n\tdep\tgithub.com/jackc/puddle/v2\tv2.2.3\th1:f8HoREISb3l5eO9coPgK7U3hKLhWGokOFVcThl5jrao=\n\tdep\tgithub.com/klauspost/compress\tv1.20.5\th1:rJj5VjH4xQxbnLphg6eqUcDxRFCw1jpMdDY9qXlrwSs=\n\tdep\tgithub.com/klauspost/cpuid/v2\tv2.4.0\th1:S6Hrbc7+ywsr0r+RLapfGBHfyefhCTwEh3A0tV913Dw=\n\tdep\tgithub.com/klauspost/crc32\tv1.3.0\th1:sSmTt3gUt81RP655XGZPElI0PelVTZ6YwCRnPSupoFM=\n\tdep\tgithub.com/minio/crc64nvme\tv1.1.1\th1:8dwx/Pz49suywbO+auHCBpCtlW1OfpcLN7wYgVR6wAI=\n\tdep\tgithub.com/minio/md5-simd\tv1.1.2\th1:Gdi1DZK69+ZVMoNHRXJyNcxrMA4dSxoYHZSQbirFg34=\n\tdep\tgithub.com/minio/minio-go/v7\tv7.4.1\th1:PtU/zIOfQRWZ+QydXAZysc+xZYHdG+BBR4Z6TUvy73w=\n\tdep\tgithub.com/munnerz/goautoneg\tv0.0.0-20191010083416-a7dc8b61c822\th1:C3w9PqII01/Oq1c1nUAm88MOHcQC9l5mIlSMApZMrHA=\n\tdep\tgithub.com/philhofer/fwd\tv1.2.0\th1:e6DnBTl7vGY+Gz322/ASL4Gyp1FspeMvx1RNDoToZuM=\n\tdep\tgithub.com/prometheus/client_golang\tv1.25.0\th1:cDtW1TcFsMi1RJc8khwCKB4VhzwV04aKqbYtNOXuiK0=\n\tdep\tgithub.com/prometheus/client_model\tv0.6.3\th1:O0jaTVAYNxTHYInEPFJt5I3+sN8zqBtVMPTB1qyxiEo=\n\tdep\tgithub.com/prometheus/common\tv0.72.0\th1:tAYsE+sPJxIncDAobm4H5aQjmox9ZxEIIqPbiffa8G4=\n\tdep\tgithub.com/prometheus/procfs\tv0.22.0\th1:6q9+/JL9IKAPbCmBrv9n5O5Ty3NKnciV5X7YGw0oics=\n\tdep\tgithub.com/rs/xid\tv1.6.0\th1:fV591PaemRlL6JfRxGDEPl69wICngIQ3shQtzfy2gxU=\n\tdep\tgithub.com/tinylib/msgp\tv1.6.4\th1:mOwYbyYDLPj35mkA2BjjYejgJk9BuHxDdvRnb6v2ZcQ=\n\tdep\tgithub.com/zeebo/xxh3\tv1.1.0\th1:s7DLGDK45Dyfg7++yxI0khrfwq9661w9EN78eP/UZVs=\n\tdep\tgo.yaml.in/yaml/v3\tv3.0.5\th1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=\n\tdep\tgolang.org/x/crypto\tv0.57.0\th1:3ZVCjf8Ggz7zneR/EHRVx68Ctf+2pmIMP2UFhh9cC6M=\n\tdep\tgolang.org/x/net\tv0.60.0\th1:79p50tfZlm0J9YfoDsSi639qSXNGVwEzOPLCxM2FsYU=\n\tdep\tgolang.org/x/sync\tv0.25.0\th1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=\n\tdep\tgolang.org/x/sys\tv0.50.0\th1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=\n\tdep\tgolang.org/x/text\tv0.42.0\th1:JbOZXgfeCPU9gacVtYliJqOhD+zhrEqK4LfdpmlUZqI=\n\tdep\tgoogle.golang.org/protobuf\tv1.36.12\th1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=\n\tdep\tgopkg.in/ini.v1\tv1.67.3\th1:iM9Lhz5MRSGhHVGGwCuzG9KO8PoirCXj/m/qTmOJJQw=\n\tbuild\t-buildmode=exe\n\tbuild\t-compiler=gc\n\tbuild\tCGO_ENABLED=1\n\tbuild\tCGO_CFLAGS=\n\tbuild\tCGO_CPPFLAGS=\n\tbuild\tCGO_CXXFLAGS=\n\tbuild\tCGO_LDFLAGS=\n\tbuild\tGOARCH=amd64\n\tbuild\tGOOS=linux\n\tbuild\tGOAMD64=v1\n"
+                },
+                "path": "/usr/local/bin/aegis",
+                "pid": 76508,
+                "sha256": "0152fe9065da023af0add2cc3f7986e7c613708cc31bc7f32dcfd43d0b55156a"
+              },
+              "aegis-router": {
+                "build": {
+                  "returncode": 0,
+                  "stderr": "",
+                  "stdout": "/proc/76492/exe: go1.26.0\n\tpath\taegisplane/cmd/aegis\n\tmod\taegisplane\t(devel)\t\n\tdep\tgithub.com/beorn7/perks\tv1.0.1\th1:VlbKKnNfV8bJzeqoa4cOKqO6bYr3WgKZxO8Z16+hsOM=\n\tdep\tgithub.com/cespare/xxhash/v2\tv2.3.0\th1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=\n\tdep\tgithub.com/dustin/go-humanize\tv1.0.1\th1:GzkhY7T5VNhEkwH0PVJgjz+fX1rhBrR7pRT3mDkpeCY=\n\tdep\tgithub.com/google/uuid\tv1.6.0\th1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=\n\tdep\tgithub.com/jackc/pgpassfile\tv1.0.0\th1:/6Hmqy13Ss2zCq62VdNG8tM1wchn8zjSGOBJ6icpsIM=\n\tdep\tgithub.com/jackc/pgservicefile\tv0.0.0-20240606120523-5a60cdf6a761\th1:iCEnooe7UlwOQYpKFhBabPMi4aNAfoODPEFNiAnClxo=\n\tdep\tgithub.com/jackc/pgx/v5\tv5.13.0\th1:Hl08k64maU0nrRyVUEbwCnK6/gT0EhMrtAqBHz9/gA4=\n\tdep\tgithub.com/jackc/puddle/v2\tv2.2.3\th1:f8HoREISb3l5eO9coPgK7U3hKLhWGokOFVcThl5jrao=\n\tdep\tgithub.com/klauspost/compress\tv1.20.5\th1:rJj5VjH4xQxbnLphg6eqUcDxRFCw1jpMdDY9qXlrwSs=\n\tdep\tgithub.com/klauspost/cpuid/v2\tv2.4.0\th1:S6Hrbc7+ywsr0r+RLapfGBHfyefhCTwEh3A0tV913Dw=\n\tdep\tgithub.com/klauspost/crc32\tv1.3.0\th1:sSmTt3gUt81RP655XGZPElI0PelVTZ6YwCRnPSupoFM=\n\tdep\tgithub.com/minio/crc64nvme\tv1.1.1\th1:8dwx/Pz49suywbO+auHCBpCtlW1OfpcLN7wYgVR6wAI=\n\tdep\tgithub.com/minio/md5-simd\tv1.1.2\th1:Gdi1DZK69+ZVMoNHRXJyNcxrMA4dSxoYHZSQbirFg34=\n\tdep\tgithub.com/minio/minio-go/v7\tv7.4.1\th1:PtU/zIOfQRWZ+QydXAZysc+xZYHdG+BBR4Z6TUvy73w=\n\tdep\tgithub.com/munnerz/goautoneg\tv0.0.0-20191010083416-a7dc8b61c822\th1:C3w9PqII01/Oq1c1nUAm88MOHcQC9l5mIlSMApZMrHA=\n\tdep\tgithub.com/philhofer/fwd\tv1.2.0\th1:e6DnBTl7vGY+Gz322/ASL4Gyp1FspeMvx1RNDoToZuM=\n\tdep\tgithub.com/prometheus/client_golang\tv1.25.0\th1:cDtW1TcFsMi1RJc8khwCKB4VhzwV04aKqbYtNOXuiK0=\n\tdep\tgithub.com/prometheus/client_model\tv0.6.3\th1:O0jaTVAYNxTHYInEPFJt5I3+sN8zqBtVMPTB1qyxiEo=\n\tdep\tgithub.com/prometheus/common\tv0.72.0\th1:tAYsE+sPJxIncDAobm4H5aQjmox9ZxEIIqPbiffa8G4=\n\tdep\tgithub.com/prometheus/procfs\tv0.22.0\th1:6q9+/JL9IKAPbCmBrv9n5O5Ty3NKnciV5X7YGw0oics=\n\tdep\tgithub.com/rs/xid\tv1.6.0\th1:fV591PaemRlL6JfRxGDEPl69wICngIQ3shQtzfy2gxU=\n\tdep\tgithub.com/tinylib/msgp\tv1.6.4\th1:mOwYbyYDLPj35mkA2BjjYejgJk9BuHxDdvRnb6v2ZcQ=\n\tdep\tgithub.com/zeebo/xxh3\tv1.1.0\th1:s7DLGDK45Dyfg7++yxI0khrfwq9661w9EN78eP/UZVs=\n\tdep\tgo.yaml.in/yaml/v3\tv3.0.5\th1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=\n\tdep\tgolang.org/x/crypto\tv0.57.0\th1:3ZVCjf8Ggz7zneR/EHRVx68Ctf+2pmIMP2UFhh9cC6M=\n\tdep\tgolang.org/x/net\tv0.60.0\th1:79p50tfZlm0J9YfoDsSi639qSXNGVwEzOPLCxM2FsYU=\n\tdep\tgolang.org/x/sync\tv0.25.0\th1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=\n\tdep\tgolang.org/x/sys\tv0.50.0\th1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=\n\tdep\tgolang.org/x/text\tv0.42.0\th1:JbOZXgfeCPU9gacVtYliJqOhD+zhrEqK4LfdpmlUZqI=\n\tdep\tgoogle.golang.org/protobuf\tv1.36.12\th1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=\n\tdep\tgopkg.in/ini.v1\tv1.67.3\th1:iM9Lhz5MRSGhHVGGwCuzG9KO8PoirCXj/m/qTmOJJQw=\n\tbuild\t-buildmode=exe\n\tbuild\t-compiler=gc\n\tbuild\tCGO_ENABLED=1\n\tbuild\tCGO_CFLAGS=\n\tbuild\tCGO_CPPFLAGS=\n\tbuild\tCGO_CXXFLAGS=\n\tbuild\tCGO_LDFLAGS=\n\tbuild\tGOARCH=amd64\n\tbuild\tGOOS=linux\n\tbuild\tGOAMD64=v1\n"
+                },
+                "path": "/usr/local/bin/aegis",
+                "pid": 76492,
+                "sha256": "0152fe9065da023af0add2cc3f7986e7c613708cc31bc7f32dcfd43d0b55156a"
+              },
+              "aegis-worker": {
+                "build": {
+                  "returncode": 0,
+                  "stderr": "",
+                  "stdout": "/proc/76507/exe: go1.26.0\n\tpath\taegisplane/cmd/aegis\n\tmod\taegisplane\t(devel)\t\n\tdep\tgithub.com/beorn7/perks\tv1.0.1\th1:VlbKKnNfV8bJzeqoa4cOKqO6bYr3WgKZxO8Z16+hsOM=\n\tdep\tgithub.com/cespare/xxhash/v2\tv2.3.0\th1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=\n\tdep\tgithub.com/dustin/go-humanize\tv1.0.1\th1:GzkhY7T5VNhEkwH0PVJgjz+fX1rhBrR7pRT3mDkpeCY=\n\tdep\tgithub.com/google/uuid\tv1.6.0\th1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=\n\tdep\tgithub.com/jackc/pgpassfile\tv1.0.0\th1:/6Hmqy13Ss2zCq62VdNG8tM1wchn8zjSGOBJ6icpsIM=\n\tdep\tgithub.com/jackc/pgservicefile\tv0.0.0-20240606120523-5a60cdf6a761\th1:iCEnooe7UlwOQYpKFhBabPMi4aNAfoODPEFNiAnClxo=\n\tdep\tgithub.com/jackc/pgx/v5\tv5.13.0\th1:Hl08k64maU0nrRyVUEbwCnK6/gT0EhMrtAqBHz9/gA4=\n\tdep\tgithub.com/jackc/puddle/v2\tv2.2.3\th1:f8HoREISb3l5eO9coPgK7U3hKLhWGokOFVcThl5jrao=\n\tdep\tgithub.com/klauspost/compress\tv1.20.5\th1:rJj5VjH4xQxbnLphg6eqUcDxRFCw1jpMdDY9qXlrwSs=\n\tdep\tgithub.com/klauspost/cpuid/v2\tv2.4.0\th1:S6Hrbc7+ywsr0r+RLapfGBHfyefhCTwEh3A0tV913Dw=\n\tdep\tgithub.com/klauspost/crc32\tv1.3.0\th1:sSmTt3gUt81RP655XGZPElI0PelVTZ6YwCRnPSupoFM=\n\tdep\tgithub.com/minio/crc64nvme\tv1.1.1\th1:8dwx/Pz49suywbO+auHCBpCtlW1OfpcLN7wYgVR6wAI=\n\tdep\tgithub.com/minio/md5-simd\tv1.1.2\th1:Gdi1DZK69+ZVMoNHRXJyNcxrMA4dSxoYHZSQbirFg34=\n\tdep\tgithub.com/minio/minio-go/v7\tv7.4.1\th1:PtU/zIOfQRWZ+QydXAZysc+xZYHdG+BBR4Z6TUvy73w=\n\tdep\tgithub.com/munnerz/goautoneg\tv0.0.0-20191010083416-a7dc8b61c822\th1:C3w9PqII01/Oq1c1nUAm88MOHcQC9l5mIlSMApZMrHA=\n\tdep\tgithub.com/philhofer/fwd\tv1.2.0\th1:e6DnBTl7vGY+Gz322/ASL4Gyp1FspeMvx1RNDoToZuM=\n\tdep\tgithub.com/prometheus/client_golang\tv1.25.0\th1:cDtW1TcFsMi1RJc8khwCKB4VhzwV04aKqbYtNOXuiK0=\n\tdep\tgithub.com/prometheus/client_model\tv0.6.3\th1:O0jaTVAYNxTHYInEPFJt5I3+sN8zqBtVMPTB1qyxiEo=\n\tdep\tgithub.com/prometheus/common\tv0.72.0\th1:tAYsE+sPJxIncDAobm4H5aQjmox9ZxEIIqPbiffa8G4=\n\tdep\tgithub.com/prometheus/procfs\tv0.22.0\th1:6q9+/JL9IKAPbCmBrv9n5O5Ty3NKnciV5X7YGw0oics=\n\tdep\tgithub.com/rs/xid\tv1.6.0\th1:fV591PaemRlL6JfRxGDEPl69wICngIQ3shQtzfy2gxU=\n\tdep\tgithub.com/tinylib/msgp\tv1.6.4\th1:mOwYbyYDLPj35mkA2BjjYejgJk9BuHxDdvRnb6v2ZcQ=\n\tdep\tgithub.com/zeebo/xxh3\tv1.1.0\th1:s7DLGDK45Dyfg7++yxI0khrfwq9661w9EN78eP/UZVs=\n\tdep\tgo.yaml.in/yaml/v3\tv3.0.5\th1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=\n\tdep\tgolang.org/x/crypto\tv0.57.0\th1:3ZVCjf8Ggz7zneR/EHRVx68Ctf+2pmIMP2UFhh9cC6M=\n\tdep\tgolang.org/x/net\tv0.60.0\th1:79p50tfZlm0J9YfoDsSi639qSXNGVwEzOPLCxM2FsYU=\n\tdep\tgolang.org/x/sync\tv0.25.0\th1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=\n\tdep\tgolang.org/x/sys\tv0.50.0\th1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=\n\tdep\tgolang.org/x/text\tv0.42.0\th1:JbOZXgfeCPU9gacVtYliJqOhD+zhrEqK4LfdpmlUZqI=\n\tdep\tgoogle.golang.org/protobuf\tv1.36.12\th1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=\n\tdep\tgopkg.in/ini.v1\tv1.67.3\th1:iM9Lhz5MRSGhHVGGwCuzG9KO8PoirCXj/m/qTmOJJQw=\n\tbuild\t-buildmode=exe\n\tbuild\t-compiler=gc\n\tbuild\tCGO_ENABLED=1\n\tbuild\tCGO_CFLAGS=\n\tbuild\tCGO_CPPFLAGS=\n\tbuild\tCGO_CXXFLAGS=\n\tbuild\tCGO_LDFLAGS=\n\tbuild\tGOARCH=amd64\n\tbuild\tGOOS=linux\n\tbuild\tGOAMD64=v1\n"
+                },
+                "path": "/usr/local/bin/aegis",
+                "pid": 76507,
+                "sha256": "0152fe9065da023af0add2cc3f7986e7c613708cc31bc7f32dcfd43d0b55156a"
+              }
+            },
+            "gpu": {
+              "error": "[Errno 2] No such file or directory: 'nvidia-smi'"
+            },
+            "model_cache_refs": {},
+            "probe_python": "/usr/bin/python3",
+            "served_version": {
+              "rust_frontend_version": "0.36.0rc1.dev275+gda458e797",
+              "version": "0.1.dev50+gda458e797"
+            },
+            "torch": null,
+            "triton": null,
+            "vllm": null,
+            "vllm_processes": []
+          },
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "{\"binaries\": {\"aegis-control\": {\"pid\": 76508, \"path\": \"/usr/local/bin/aegis\", \"sha256\": \"0152fe9065da023af0add2cc3f7986e7c613708cc31bc7f32dcfd43d0b55156a\", \"build\": {\"returncode\": 0, \"stdout\": \"/proc/76508/exe: go1.26.0\\n\\tpath\\taegisplane/cmd/aegis\\n\\tmod\\taegisplane\\t(devel)\\t\\n\\tdep\\tgithub.com/beorn7/perks\\tv1.0.1\\th1:VlbKKnNfV8bJzeqoa4cOKqO6bYr3WgKZxO8Z16+hsOM=\\n\\tdep\\tgithub.com/cespare/xxhash/v2\\tv2.3.0\\th1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=\\n\\tdep\\tgithub.com/dustin/go-humanize\\tv1.0.1\\th1:GzkhY7T5VNhEkwH0PVJgjz+fX1rhBrR7pRT3mDkpeCY=\\n\\tdep\\tgithub.com/google/uuid\\tv1.6.0\\th1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=\\n\\tdep\\tgithub.com/jackc/pgpassfile\\tv1.0.0\\th1:/6Hmqy13Ss2zCq62VdNG8tM1wchn8zjSGOBJ6icpsIM=\\n\\tdep\\tgithub.com/jackc/pgservicefile\\tv0.0.0-20240606120523-5a60cdf6a761\\th1:iCEnooe7UlwOQYpKFhBabPMi4aNAfoODPEFNiAnClxo=\\n\\tdep\\tgithub.com/jackc/pgx/v5\\tv5.13.0\\th1:Hl08k64maU0nrRyVUEbwCnK6/gT0EhMrtAqBHz9/gA4=\\n\\tdep\\tgithub.com/jackc/puddle/v2\\tv2.2.3\\th1:f8HoREISb3l5eO9coPgK7U3hKLhWGokOFVcThl5jrao=\\n\\tdep\\tgithub.com/klauspost/compress\\tv1.20.5\\th1:rJj5VjH4xQxbnLphg6eqUcDxRFCw1jpMdDY9qXlrwSs=\\n\\tdep\\tgithub.com/klauspost/cpuid/v2\\tv2.4.0\\th1:S6Hrbc7+ywsr0r+RLapfGBHfyefhCTwEh3A0tV913Dw=\\n\\tdep\\tgithub.com/klauspost/crc32\\tv1.3.0\\th1:sSmTt3gUt81RP655XGZPElI0PelVTZ6YwCRnPSupoFM=\\n\\tdep\\tgithub.com/minio/crc64nvme\\tv1.1.1\\th1:8dwx/Pz49suywbO+auHCBpCtlW1OfpcLN7wYgVR6wAI=\\n\\tdep\\tgithub.com/minio/md5-simd\\tv1.1.2\\th1:Gdi1DZK69+ZVMoNHRXJyNcxrMA4dSxoYHZSQbirFg34=\\n\\tdep\\tgithub.com/minio/minio-go/v7\\tv7.4.1\\th1:PtU/zIOfQRWZ+QydXAZysc+xZYHdG+BBR4Z6TUvy73w=\\n\\tdep\\tgithub.com/munnerz/goautoneg\\tv0.0.0-20191010083416-a7dc8b61c822\\th1:C3w9PqII01/Oq1c1nUAm88MOHcQC9l5mIlSMApZMrHA=\\n\\tdep\\tgithub.com/philhofer/fwd\\tv1.2.0\\th1:e6DnBTl7vGY+Gz322/ASL4Gyp1FspeMvx1RNDoToZuM=\\n\\tdep\\tgithub.com/prometheus/client_golang\\tv1.25.0\\th1:cDtW1TcFsMi1RJc8khwCKB4VhzwV04aKqbYtNOXuiK0=\\n\\tdep\\tgithub.com/prometheus/client_model\\tv0.6.3\\th1:O0jaTVAYNxTHYInEPFJt5I3+sN8zqBtVMPTB1qyxiEo=\\n\\tdep\\tgithub.com/prometheus/common\\tv0.72.0\\th1:tAYsE+sPJxIncDAobm4H5aQjmox9ZxEIIqPbiffa8G4=\\n\\tdep\\tgithub.com/prometheus/procfs\\tv0.22.0\\th1:6q9+/JL9IKAPbCmBrv9n5O5Ty3NKnciV5X7YGw0oics=\\n\\tdep\\tgithub.com/rs/xid\\tv1.6.0\\th1:fV591PaemRlL6JfRxGDEPl69wICngIQ3shQtzfy2gxU=\\n\\tdep\\tgithub.com/tinylib/msgp\\tv1.6.4\\th1:mOwYbyYDLPj35mkA2BjjYejgJk9BuHxDdvRnb6v2ZcQ=\\n\\tdep\\tgithub.com/zeebo/xxh3\\tv1.1.0\\th1:s7DLGDK45Dyfg7++yxI0khrfwq9661w9EN78eP/UZVs=\\n\\tdep\\tgo.yaml.in/yaml/v3\\tv3.0.5\\th1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=\\n\\tdep\\tgolang.org/x/crypto\\tv0.57.0\\th1:3ZVCjf8Ggz7zneR/EHRVx68Ctf+2pmIMP2UFhh9cC6M=\\n\\tdep\\tgolang.org/x/net\\tv0.60.0\\th1:79p50tfZlm0J9YfoDsSi639qSXNGVwEzOPLCxM2FsYU=\\n\\tdep\\tgolang.org/x/sync\\tv0.25.0\\th1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=\\n\\tdep\\tgolang.org/x/sys\\tv0.50.0\\th1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=\\n\\tdep\\tgolang.org/x/text\\tv0.42.0\\th1:JbOZXgfeCPU9gacVtYliJqOhD+zhrEqK4LfdpmlUZqI=\\n\\tdep\\tgoogle.golang.org/protobuf\\tv1.36.12\\th1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=\\n\\tdep\\tgopkg.in/ini.v1\\tv1.67.3\\th1:iM9Lhz5MRSGhHVGGwCuzG9KO8PoirCXj/m/qTmOJJQw=\\n\\tbuild\\t-buildmode=exe\\n\\tbuild\\t-compiler=gc\\n\\tbuild\\tCGO_ENABLED=1\\n\\tbuild\\tCGO_CFLAGS=\\n\\tbuild\\tCGO_CPPFLAGS=\\n\\tbuild\\tCGO_CXXFLAGS=\\n\\tbuild\\tCGO_LDFLAGS=\\n\\tbuild\\tGOARCH=amd64\\n\\tbuild\\tGOOS=linux\\n\\tbuild\\tGOAMD64=v1\\n\", \"stderr\": \"\"}}, \"aegis-worker\": {\"pid\": 76507, \"path\": \"/usr/local/bin/aegis\", \"sha256\": \"0152fe9065da023af0add2cc3f7986e7c613708cc31bc7f32dcfd43d0b55156a\", \"build\": {\"returncode\": 0, \"stdout\": \"/proc/76507/exe: go1.26.0\\n\\tpath\\taegisplane/cmd/aegis\\n\\tmod\\taegisplane\\t(devel)\\t\\n\\tdep\\tgithub.com/beorn7/perks\\tv1.0.1\\th1:VlbKKnNfV8bJzeqoa4cOKqO6bYr3WgKZxO8Z16+hsOM=\\n\\tdep\\tgithub.com/cespare/xxhash/v2\\tv2.3.0\\th1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=\\n\\tdep\\tgithub.com/dustin/go-humanize\\tv1.0.1\\th1:GzkhY7T5VNhEkwH0PVJgjz+fX1rhBrR7pRT3mDkpeCY=\\n\\tdep\\tgithub.com/google/uuid\\tv1.6.0\\th1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=\\n\\tdep\\tgithub.com/jackc/pgpassfile\\tv1.0.0\\th1:/6Hmqy13Ss2zCq62VdNG8tM1wchn8zjSGOBJ6icpsIM=\\n\\tdep\\tgithub.com/jackc/pgservicefile\\tv0.0.0-20240606120523-5a60cdf6a761\\th1:iCEnooe7UlwOQYpKFhBabPMi4aNAfoODPEFNiAnClxo=\\n\\tdep\\tgithub.com/jackc/pgx/v5\\tv5.13.0\\th1:Hl08k64maU0nrRyVUEbwCnK6/gT0EhMrtAqBHz9/gA4=\\n\\tdep\\tgithub.com/jackc/puddle/v2\\tv2.2.3\\th1:f8HoREISb3l5eO9coPgK7U3hKLhWGokOFVcThl5jrao=\\n\\tdep\\tgithub.com/klauspost/compress\\tv1.20.5\\th1:rJj5VjH4xQxbnLphg6eqUcDxRFCw1jpMdDY9qXlrwSs=\\n\\tdep\\tgithub.com/klauspost/cpuid/v2\\tv2.4.0\\th1:S6Hrbc7+ywsr0r+RLapfGBHfyefhCTwEh3A0tV913Dw=\\n\\tdep\\tgithub.com/klauspost/crc32\\tv1.3.0\\th1:sSmTt3gUt81RP655XGZPElI0PelVTZ6YwCRnPSupoFM=\\n\\tdep\\tgithub.com/minio/crc64nvme\\tv1.1.1\\th1:8dwx/Pz49suywbO+auHCBpCtlW1OfpcLN7wYgVR6wAI=\\n\\tdep\\tgithub.com/minio/md5-simd\\tv1.1.2\\th1:Gdi1DZK69+ZVMoNHRXJyNcxrMA4dSxoYHZSQbirFg34=\\n\\tdep\\tgithub.com/minio/minio-go/v7\\tv7.4.1\\th1:PtU/zIOfQRWZ+QydXAZysc+xZYHdG+BBR4Z6TUvy73w=\\n\\tdep\\tgithub.com/munnerz/goautoneg\\tv0.0.0-20191010083416-a7dc8b61c822\\th1:C3w9PqII01/Oq1c1nUAm88MOHcQC9l5mIlSMApZMrHA=\\n\\tdep\\tgithub.com/philhofer/fwd\\tv1.2.0\\th1:e6DnBTl7vGY+Gz322/ASL4Gyp1FspeMvx1RNDoToZuM=\\n\\tdep\\tgithub.com/prometheus/client_golang\\tv1.25.0\\th1:cDtW1TcFsMi1RJc8khwCKB4VhzwV04aKqbYtNOXuiK0=\\n\\tdep\\tgithub.com/prometheus/client_model\\tv0.6.3\\th1:O0jaTVAYNxTHYInEPFJt5I3+sN8zqBtVMPTB1qyxiEo=\\n\\tdep\\tgithub.com/prometheus/common\\tv0.72.0\\th1:tAYsE+sPJxIncDAobm4H5aQjmox9ZxEIIqPbiffa8G4=\\n\\tdep\\tgithub.com/prometheus/procfs\\tv0.22.0\\th1:6q9+/JL9IKAPbCmBrv9n5O5Ty3NKnciV5X7YGw0oics=\\n\\tdep\\tgithub.com/rs/xid\\tv1.6.0\\th1:fV591PaemRlL6JfRxGDEPl69wICngIQ3shQtzfy2gxU=\\n\\tdep\\tgithub.com/tinylib/msgp\\tv1.6.4\\th1:mOwYbyYDLPj35mkA2BjjYejgJk9BuHxDdvRnb6v2ZcQ=\\n\\tdep\\tgithub.com/zeebo/xxh3\\tv1.1.0\\th1:s7DLGDK45Dyfg7++yxI0khrfwq9661w9EN78eP/UZVs=\\n\\tdep\\tgo.yaml.in/yaml/v3\\tv3.0.5\\th1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=\\n\\tdep\\tgolang.org/x/crypto\\tv0.57.0\\th1:3ZVCjf8Ggz7zneR/EHRVx68Ctf+2pmIMP2UFhh9cC6M=\\n\\tdep\\tgolang.org/x/net\\tv0.60.0\\th1:79p50tfZlm0J9YfoDsSi639qSXNGVwEzOPLCxM2FsYU=\\n\\tdep\\tgolang.org/x/sync\\tv0.25.0\\th1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=\\n\\tdep\\tgolang.org/x/sys\\tv0.50.0\\th1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=\\n\\tdep\\tgolang.org/x/text\\tv0.42.0\\th1:JbOZXgfeCPU9gacVtYliJqOhD+zhrEqK4LfdpmlUZqI=\\n\\tdep\\tgoogle.golang.org/protobuf\\tv1.36.12\\th1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=\\n\\tdep\\tgopkg.in/ini.v1\\tv1.67.3\\th1:iM9Lhz5MRSGhHVGGwCuzG9KO8PoirCXj/m/qTmOJJQw=\\n\\tbuild\\t-buildmode=exe\\n\\tbuild\\t-compiler=gc\\n\\tbuild\\tCGO_ENABLED=1\\n\\tbuild\\tCGO_CFLAGS=\\n\\tbuild\\tCGO_CPPFLAGS=\\n\\tbuild\\tCGO_CXXFLAGS=\\n\\tbuild\\tCGO_LDFLAGS=\\n\\tbuild\\tGOARCH=amd64\\n\\tbuild\\tGOOS=linux\\n\\tbuild\\tGOAMD64=v1\\n\", \"stderr\": \"\"}}, \"aegis-router\": {\"pid\": 76492, \"path\": \"/usr/local/bin/aegis\", \"sha256\": \"0152fe9065da023af0add2cc3f7986e7c613708cc31bc7f32dcfd43d0b55156a\", \"build\": {\"returncode\": 0, \"stdout\": \"/proc/76492/exe: go1.26.0\\n\\tpath\\taegisplane/cmd/aegis\\n\\tmod\\taegisplane\\t(devel)\\t\\n\\tdep\\tgithub.com/beorn7/perks\\tv1.0.1\\th1:VlbKKnNfV8bJzeqoa4cOKqO6bYr3WgKZxO8Z16+hsOM=\\n\\tdep\\tgithub.com/cespare/xxhash/v2\\tv2.3.0\\th1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=\\n\\tdep\\tgithub.com/dustin/go-humanize\\tv1.0.1\\th1:GzkhY7T5VNhEkwH0PVJgjz+fX1rhBrR7pRT3mDkpeCY=\\n\\tdep\\tgithub.com/google/uuid\\tv1.6.0\\th1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=\\n\\tdep\\tgithub.com/jackc/pgpassfile\\tv1.0.0\\th1:/6Hmqy13Ss2zCq62VdNG8tM1wchn8zjSGOBJ6icpsIM=\\n\\tdep\\tgithub.com/jackc/pgservicefile\\tv0.0.0-20240606120523-5a60cdf6a761\\th1:iCEnooe7UlwOQYpKFhBabPMi4aNAfoODPEFNiAnClxo=\\n\\tdep\\tgithub.com/jackc/pgx/v5\\tv5.13.0\\th1:Hl08k64maU0nrRyVUEbwCnK6/gT0EhMrtAqBHz9/gA4=\\n\\tdep\\tgithub.com/jackc/puddle/v2\\tv2.2.3\\th1:f8HoREISb3l5eO9coPgK7U3hKLhWGokOFVcThl5jrao=\\n\\tdep\\tgithub.com/klauspost/compress\\tv1.20.5\\th1:rJj5VjH4xQxbnLphg6eqUcDxRFCw1jpMdDY9qXlrwSs=\\n\\tdep\\tgithub.com/klauspost/cpuid/v2\\tv2.4.0\\th1:S6Hrbc7+ywsr0r+RLapfGBHfyefhCTwEh3A0tV913Dw=\\n\\tdep\\tgithub.com/klauspost/crc32\\tv1.3.0\\th1:sSmTt3gUt81RP655XGZPElI0PelVTZ6YwCRnPSupoFM=\\n\\tdep\\tgithub.com/minio/crc64nvme\\tv1.1.1\\th1:8dwx/Pz49suywbO+auHCBpCtlW1OfpcLN7wYgVR6wAI=\\n\\tdep\\tgithub.com/minio/md5-simd\\tv1.1.2\\th1:Gdi1DZK69+ZVMoNHRXJyNcxrMA4dSxoYHZSQbirFg34=\\n\\tdep\\tgithub.com/minio/minio-go/v7\\tv7.4.1\\th1:PtU/zIOfQRWZ+QydXAZysc+xZYHdG+BBR4Z6TUvy73w=\\n\\tdep\\tgithub.com/munnerz/goautoneg\\tv0.0.0-20191010083416-a7dc8b61c822\\th1:C3w9PqII01/Oq1c1nUAm88MOHcQC9l5mIlSMApZMrHA=\\n\\tdep\\tgithub.com/philhofer/fwd\\tv1.2.0\\th1:e6DnBTl7vGY+Gz322/ASL4Gyp1FspeMvx1RNDoToZuM=\\n\\tdep\\tgithub.com/prometheus/client_golang\\tv1.25.0\\th1:cDtW1TcFsMi1RJc8khwCKB4VhzwV04aKqbYtNOXuiK0=\\n\\tdep\\tgithub.com/prometheus/client_model\\tv0.6.3\\th1:O0jaTVAYNxTHYInEPFJt5I3+sN8zqBtVMPTB1qyxiEo=\\n\\tdep\\tgithub.com/prometheus/common\\tv0.72.0\\th1:tAYsE+sPJxIncDAobm4H5aQjmox9ZxEIIqPbiffa8G4=\\n\\tdep\\tgithub.com/prometheus/procfs\\tv0.22.0\\th1:6q9+/JL9IKAPbCmBrv9n5O5Ty3NKnciV5X7YGw0oics=\\n\\tdep\\tgithub.com/rs/xid\\tv1.6.0\\th1:fV591PaemRlL6JfRxGDEPl69wICngIQ3shQtzfy2gxU=\\n\\tdep\\tgithub.com/tinylib/msgp\\tv1.6.4\\th1:mOwYbyYDLPj35mkA2BjjYejgJk9BuHxDdvRnb6v2ZcQ=\\n\\tdep\\tgithub.com/zeebo/xxh3\\tv1.1.0\\th1:s7DLGDK45Dyfg7++yxI0khrfwq9661w9EN78eP/UZVs=\\n\\tdep\\tgo.yaml.in/yaml/v3\\tv3.0.5\\th1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=\\n\\tdep\\tgolang.org/x/crypto\\tv0.57.0\\th1:3ZVCjf8Ggz7zneR/EHRVx68Ctf+2pmIMP2UFhh9cC6M=\\n\\tdep\\tgolang.org/x/net\\tv0.60.0\\th1:79p50tfZlm0J9YfoDsSi639qSXNGVwEzOPLCxM2FsYU=\\n\\tdep\\tgolang.org/x/sync\\tv0.25.0\\th1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=\\n\\tdep\\tgolang.org/x/sys\\tv0.50.0\\th1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=\\n\\tdep\\tgolang.org/x/text\\tv0.42.0\\th1:JbOZXgfeCPU9gacVtYliJqOhD+zhrEqK4LfdpmlUZqI=\\n\\tdep\\tgoogle.golang.org/protobuf\\tv1.36.12\\th1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=\\n\\tdep\\tgopkg.in/ini.v1\\tv1.67.3\\th1:iM9Lhz5MRSGhHVGGwCuzG9KO8PoirCXj/m/qTmOJJQw=\\n\\tbuild\\t-buildmode=exe\\n\\tbuild\\t-compiler=gc\\n\\tbuild\\tCGO_ENABLED=1\\n\\tbuild\\tCGO_CFLAGS=\\n\\tbuild\\tCGO_CPPFLAGS=\\n\\tbuild\\tCGO_CXXFLAGS=\\n\\tbuild\\tCGO_LDFLAGS=\\n\\tbuild\\tGOARCH=amd64\\n\\tbuild\\tGOOS=linux\\n\\tbuild\\tGOAMD64=v1\\n\", \"stderr\": \"\"}}}, \"vllm_processes\": [], \"model_cache_refs\": {}, \"probe_python\": \"/usr/bin/python3\", \"vllm\": null, \"torch\": null, \"triton\": null, \"gpu\": {\"error\": \"[Errno 2] No such file or directory: 'nvidia-smi'\"}, \"served_version\": {\"version\": \"0.1.dev50+gda458e797\", \"rust_frontend_version\": \"0.36.0rc1.dev275+gda458e797\"}}\n"
+        },
+        "gpu": {
+          "argv": [
+            "ssh",
+            "-T",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "ConnectTimeout=10",
+            "gpu-pod",
+            "python3 -c '\nimport hashlib,importlib.metadata,json,os,pathlib,subprocess,sys,urllib.request\nrole=sys.argv[1]\nout={\"binaries\":{},\"vllm_processes\":[],\"model_cache_refs\":{},\"probe_python\":sys.executable}\nfor service in ((\"aegis-control\",\"aegis-worker\",\"aegis-router\") if role==\"ecs\" else ()):\n p=subprocess.run([\"systemctl\",\"show\",service,\"--property=MainPID\",\"--value\"],capture_output=True,text=True)\n try:\n  pid=int(p.stdout); exe=pathlib.Path(f\"/proc/{pid}/exe\")\n  out[\"binaries\"][service]={\"pid\":pid,\"path\":os.readlink(exe),\"sha256\":hashlib.sha256(exe.read_bytes()).hexdigest()}\n  try:\n   build=subprocess.run([\"go\",\"version\",\"-m\",str(exe)],capture_output=True,text=True)\n   out[\"binaries\"][service][\"build\"]={\"returncode\":build.returncode,\"stdout\":build.stdout,\"stderr\":build.stderr}\n  except OSError as e: out[\"binaries\"][service][\"build\"]={\"error\":str(e)}\n except (ValueError,OSError) as e: out[\"binaries\"][service]={\"error\":str(e),\"systemctl_stderr\":p.stderr}\nfor proc in pathlib.Path('\"'\"'/proc'\"'\"').glob('\"'\"'[0-9]*'\"'\"'):\n try: argv=(proc/'\"'\"'cmdline'\"'\"').read_bytes().decode().strip('\"'\"'\\0'\"'\"').split('\"'\"'\\0'\"'\"')\n except (OSError,UnicodeError): continue\n if not (any(pathlib.Path(a).name=='\"'\"'vllm'\"'\"' for a in argv[:3]) and '\"'\"'serve'\"'\"' in argv): continue\n row={'\"'\"'pid'\"'\"':int(proc.name),'\"'\"'argv'\"'\"':argv}\n out['\"'\"'vllm_processes'\"'\"'].append(row)\n try:\n  executable=pathlib.Path(argv[0])\n  if executable.is_file() and executable.name.startswith('\"'\"'python'\"'\"'):\n   interpreter=str(executable)\n  else:\n   interpreter=executable.read_text().splitlines()[0].removeprefix('\"'\"'#!'\"'\"')\n  versions=subprocess.run([interpreter,'\"'\"'-c'\"'\"',\"import importlib.metadata,json; print(json.dumps({p:importlib.metadata.version(p) for p in ('\"'\"'vllm'\"'\"','\"'\"'torch'\"'\"','\"'\"'triton'\"'\"')}))\"],capture_output=True,text=True)\n  row['\"'\"'runtime_versions'\"'\"']={'\"'\"'returncode'\"'\"':versions.returncode,'\"'\"'stdout'\"'\"':versions.stdout,'\"'\"'stderr'\"'\"':versions.stderr}\n except OSError as e: row['\"'\"'probe_error'\"'\"']=str(e)\nfor package in ('\"'\"'vllm'\"'\"','\"'\"'torch'\"'\"','\"'\"'triton'\"'\"'):\n try: out[package]=importlib.metadata.version(package)\n except importlib.metadata.PackageNotFoundError: out[package]=None\nfor root in (pathlib.Path.home()/'\"'\"'.cache/huggingface/hub'\"'\"',pathlib.Path(os.environ.get('\"'\"'HF_HUB_CACHE'\"'\"','\"'\"'/nonexistent'\"'\"'))):\n for ref in root.glob('\"'\"'models--*/refs/*'\"'\"'):\n  if ref.is_file(): out['\"'\"'model_cache_refs'\"'\"'][str(ref)]=ref.read_text().strip()\ntry:\n p=subprocess.run(['\"'\"'nvidia-smi'\"'\"','\"'\"'--query-gpu=name,uuid,driver_version,memory.total'\"'\"','\"'\"'--format=csv,noheader'\"'\"'],capture_output=True,text=True)\n out['\"'\"'gpu'\"'\"']={'\"'\"'returncode'\"'\"':p.returncode,'\"'\"'stdout'\"'\"':p.stdout,'\"'\"'stderr'\"'\"':p.stderr}\nexcept OSError as e: out['\"'\"'gpu'\"'\"']={'\"'\"'error'\"'\"':str(e)}\ntry:\n with urllib.request.urlopen('\"'\"'http://127.0.0.1:8000/version'\"'\"',timeout=5) as response: out['\"'\"'served_version'\"'\"']=json.load(response)\nexcept OSError as e: out['\"'\"'served_version'\"'\"']={'\"'\"'error'\"'\"':str(e)}\nprint(json.dumps(out))\n' gpu"
+          ],
+          "observed": {
+            "binaries": {},
+            "gpu": {
+              "returncode": 0,
+              "stderr": "",
+              "stdout": "NVIDIA GeForce RTX 4090, GPU-2e90fc29-482c-5cbf-f13d-ed9eb26fb5bf, 610.57.04, 24564 MiB\n"
+            },
+            "model_cache_refs": {
+              "/root/.cache/huggingface/hub/models--Qwen--Qwen2.5-VL-3B-Instruct/refs/main": "66285546d2b821cf421d4f5eb2576359d3770cd3"
+            },
+            "probe_python": "/usr/bin/python3",
+            "served_version": {
+              "rust_frontend_version": "0.36.0rc1.dev275+gda458e797",
+              "version": "0.1.dev50+gda458e797"
+            },
+            "torch": null,
+            "triton": null,
+            "vllm": null,
+            "vllm_processes": [
+              {
+                "argv": [
+                  "/workspace/venv-cu130/bin/python",
+                  "/workspace/venv-cu130/bin/vllm",
+                  "serve",
+                  "/model/ModelScope/Qwen/Qwen3.5-9B",
+                  "--served-model-name",
+                  "aegis-coder",
+                  "--host",
+                  "127.0.0.1",
+                  "--port",
+                  "8000",
+                  "--language-model-only",
+                  "--quantization",
+                  "fp8",
+                  "--max-model-len",
+                  "16384",
+                  "--max-num-seqs",
+                  "2",
+                  "--gpu-memory-utilization",
+                  "0.88",
+                  "--enable-prefix-caching",
+                  "--enable-auto-tool-choice",
+                  "--tool-call-parser",
+                  "qwen3_coder",
+                  "--reasoning-parser",
+                  "qwen3",
+                  "--additional-config",
+                  "{\"gdn_prefill_backend\": \"triton\"}",
+                  "--enforce-eager"
+                ],
+                "pid": 164516,
+                "runtime_versions": {
+                  "returncode": 0,
+                  "stderr": "",
+                  "stdout": "{\"vllm\": \"0.1.dev50+gda458e797.precompiled\", \"torch\": \"2.14.1+cu130\", \"triton\": \"3.8.0\"}\n"
+                }
+              }
+            ]
+          },
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "{\"binaries\": {}, \"vllm_processes\": [{\"pid\": 164516, \"argv\": [\"/workspace/venv-cu130/bin/python\", \"/workspace/venv-cu130/bin/vllm\", \"serve\", \"/model/ModelScope/Qwen/Qwen3.5-9B\", \"--served-model-name\", \"aegis-coder\", \"--host\", \"127.0.0.1\", \"--port\", \"8000\", \"--language-model-only\", \"--quantization\", \"fp8\", \"--max-model-len\", \"16384\", \"--max-num-seqs\", \"2\", \"--gpu-memory-utilization\", \"0.88\", \"--enable-prefix-caching\", \"--enable-auto-tool-choice\", \"--tool-call-parser\", \"qwen3_coder\", \"--reasoning-parser\", \"qwen3\", \"--additional-config\", \"{\\\"gdn_prefill_backend\\\": \\\"triton\\\"}\", \"--enforce-eager\"], \"runtime_versions\": {\"returncode\": 0, \"stdout\": \"{\\\"vllm\\\": \\\"0.1.dev50+gda458e797.precompiled\\\", \\\"torch\\\": \\\"2.14.1+cu130\\\", \\\"triton\\\": \\\"3.8.0\\\"}\\n\", \"stderr\": \"\"}}], \"model_cache_refs\": {\"/root/.cache/huggingface/hub/models--Qwen--Qwen2.5-VL-3B-Instruct/refs/main\": \"66285546d2b821cf421d4f5eb2576359d3770cd3\"}, \"probe_python\": \"/usr/bin/python3\", \"vllm\": null, \"torch\": null, \"triton\": null, \"gpu\": {\"returncode\": 0, \"stdout\": \"NVIDIA GeForce RTX 4090, GPU-2e90fc29-482c-5cbf-f13d-ed9eb26fb5bf, 610.57.04, 24564 MiB\\n\", \"stderr\": \"\"}, \"served_version\": {\"version\": \"0.1.dev50+gda458e797\", \"rust_frontend_version\": \"0.36.0rc1.dev275+gda458e797\"}}\n"
+        },
+        "requested_model": "Qwen/Qwen3.5-9B",
+        "requested_model_revision": null
+      },
+      "seq": 4,
+      "type": "deployment_provenance",
+      "utc": "2026-12-18T12:19:17.145953+00:00"
+    },
+    {
+      "argv": [
+        "ssh",
+        "-T",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=10",
+        "aegis-ecs",
+        "sudo -n python3 -c '\nimport json,os,pathlib,re,subprocess,sys,time,urllib.request\nroot=pathlib.Path(sys.argv[1]); retention=float(sys.argv[2]); backend=sys.argv[3]\ndef command(argv): return subprocess.check_output(argv,text=True).strip()\ndef process(pid):\n try:\n  status=pathlib.Path(f'\"'\"'/proc/{pid}/status'\"'\"').read_text().splitlines()\n  return {'\"'\"'pid'\"'\"':pid,'\"'\"'rss_kib'\"'\"':int(next(x.split()[1] for x in status if x.startswith('\"'\"'VmRSS:'\"'\"'))),'\"'\"'fds'\"'\"':len(list(pathlib.Path(f'\"'\"'/proc/{pid}/fd'\"'\"').iterdir()))}\n except FileNotFoundError: return {'\"'\"'pid'\"'\"':pid,'\"'\"'exited_during_sample'\"'\"':True}\nservices={}\nfor service in ('\"'\"'aegis-control'\"'\"','\"'\"'aegis-worker'\"'\"','\"'\"'aegis-router'\"'\"'):\n values=dict(line.split('\"'\"'='\"'\"',1) for line in command(['\"'\"'systemctl'\"'\"','\"'\"'show'\"'\"',service,'\"'\"'-p'\"'\"','\"'\"'MainPID'\"'\"','\"'\"'-p'\"'\"','\"'\"'NRestarts'\"'\"','\"'\"'-p'\"'\"','\"'\"'ExecMainStartTimestampMonotonic'\"'\"']).splitlines())\n services[service]={**process(int(values['\"'\"'MainPID'\"'\"'])),'\"'\"'restarts'\"'\"':int(values['\"'\"'NRestarts'\"'\"']),'\"'\"'start_monotonic'\"'\"':values['\"'\"'ExecMainStartTimestampMonotonic'\"'\"']}\n argv=pathlib.Path('\"'\"'/proc/'\"'\"'+values['\"'\"'MainPID'\"'\"']+'\"'\"'/cmdline'\"'\"').read_bytes().decode().strip('\"'\"'\\0'\"'\"').split('\"'\"'\\0'\"'\"')\n selected={}\n for i,arg in enumerate(argv):\n  name,_,value=arg.lstrip('\"'\"'-'\"'\"').partition('\"'\"'='\"'\"')\n  if name in ('\"'\"'gc-interval'\"'\"','\"'\"'ops-retention'\"'\"','\"'\"'auto-hibernate'\"'\"'):\n   selected[name]=value or (argv[i+1] if i+1<len(argv) else '\"'\"''\"'\"')\n services[service]['\"'\"'configuration'\"'\"']=selected\n if service=='\"'\"'aegis-worker'\"'\"':\n  duration=selected.get('\"'\"'ops-retention'\"'\"','\"'\"'15m'\"'\"')\n  units={'\"'\"'h'\"'\"':3600,'\"'\"'m'\"'\"':60,'\"'\"'s'\"'\"':1,'\"'\"'ms'\"'\"':.001,'\"'\"'us'\"'\"':.000001,'\"'\"'ns'\"'\"':.000000001}\n  parts=re.findall(r'\"'\"'([0-9.]+)(ms|us|ns|h|m|s)'\"'\"',duration)\n  if '\"'\"''\"'\"'.join(n+unit for n,unit in parts)!=duration: raise ValueError('\"'\"'unsupported ops-retention '\"'\"'+duration)\n  services[service]['\"'\"'ops_retention_seconds'\"'\"']=sum(float(n)*units[unit] for n,unit in parts)\ndef file_stats(paths):\n result=[]\n for path in paths:\n  try: result.append(path.stat())\n  except FileNotFoundError: pass\n return result\nmarkers={}\nfor kind,pattern in (('\"'\"'operations'\"'\"','\"'\"'*.json'\"'\"'),('\"'\"'snapshots'\"'\"','\"'\"'snapshot-*.json'\"'\"')):\n paths=[p for p in (root/'\"'\"'operations'\"'\"').glob(pattern) if kind=='\"'\"'snapshots'\"'\"' or not p.name.startswith('\"'\"'snapshot-'\"'\"')]\n stats=file_stats(paths)\n markers[kind]={'\"'\"'count'\"'\"':len(stats),'\"'\"'bytes'\"'\"':sum(p.st_size for p in stats),'\"'\"'expired'\"'\"':sum(time.time()-p.st_mtime>retention+65 for p in stats)}\ncontainers=json.loads(command(['\"'\"'runsc'\"'\"','\"'\"'--platform=systrap'\"'\"','\"'\"'list'\"'\"','\"'\"'--format=json'\"'\"'])) or []\nfor row in containers:\n if row.get('\"'\"'pid'\"'\"',0)>0:\n  row['\"'\"'host_process'\"'\"']=process(row['\"'\"'pid'\"'\"'])\nmem=dict((line.split('\"'\"':'\"'\"')[0],int(line.split()[1])) for line in pathlib.Path('\"'\"'/proc/meminfo'\"'\"').read_text().splitlines() if line.startswith(('\"'\"'MemAvailable:'\"'\"','\"'\"'MemTotal:'\"'\"')))\ndisk_root=root/'\"'\"'btrfs'\"'\"' if (root/'\"'\"'btrfs'\"'\"').exists() else root\nws_dir=root/'\"'\"'btrfs/workspaces'\"'\"' if (root/'\"'\"'btrfs/workspaces'\"'\"').exists() else root/'\"'\"'workspaces'\"'\"'\nrepo_dir=root/'\"'\"'btrfs/repositories'\"'\"' if (root/'\"'\"'btrfs/repositories'\"'\"').exists() else root/'\"'\"'operations/repositories'\"'\"'\nfs=os.statvfs(disk_root)\nwith urllib.request.urlopen(backend+'\"'\"'/health'\"'\"',timeout=5) as response: tunnel_status=response.status\nprint(json.dumps({'\"'\"'services'\"'\"':services,'\"'\"'markers'\"'\"':markers,'\"'\"'resources'\"'\"':{name:len(list(path.iterdir())) if path.exists() else 0 for name,path in {'\"'\"'workspaces'\"'\"':ws_dir,'\"'\"'checkpoints'\"'\"':root/'\"'\"'checkpoints'\"'\"','\"'\"'repositories'\"'\"':repo_dir}.items()},'\"'\"'runsc'\"'\"':containers,'\"'\"'disk_available_bytes'\"'\"':fs.f_bavail*fs.f_frsize,'\"'\"'memory_available_bytes'\"'\"':mem['\"'\"'MemAvailable'\"'\"']*1024,'\"'\"'pg_connections'\"'\"':int(command(['\"'\"'sudo'\"'\"','\"'\"'-n'\"'\"','\"'\"'-u'\"'\"','\"'\"'postgres'\"'\"','\"'\"'psql'\"'\"','\"'\"'-At'\"'\"','\"'\"'-d'\"'\"','\"'\"'postgres'\"'\"','\"'\"'-c'\"'\"','\"'\"'SELECT count(*) FROM pg_stat_activity'\"'\"'])),'\"'\"'tunnel_status'\"'\"':tunnel_status}))\n' /var/lib/aegis 900 http://127.0.0.1:8000"
+      ],
+      "duration_ms": 923.3,
+      "returncode": 0,
+      "seq": 5,
+      "stderr": "",
+      "stdout": "{\"services\": {\"aegis-control\": {\"pid\": 76508, \"rss_kib\": 22372, \"fds\": 9, \"restarts\": 0, \"start_monotonic\": \"15787761965\", \"configuration\": {\"auto-hibernate\": \"false\"}}, \"aegis-worker\": {\"pid\": 76507, \"rss_kib\": 20872, \"fds\": 7, \"restarts\": 0, \"start_monotonic\": \"15787760135\", \"configuration\": {}, \"ops_retention_seconds\": 900.0}, \"aegis-router\": {\"pid\": 76492, \"rss_kib\": 20620, \"fds\": 7, \"restarts\": 0, \"start_monotonic\": \"15787737681\", \"configuration\": {}}}, \"markers\": {\"operations\": {\"count\": 0, \"bytes\": 0, \"expired\": 0}, \"snapshots\": {\"count\": 0, \"bytes\": 0, \"expired\": 0}}, \"resources\": {\"workspaces\": 0, \"checkpoints\": 0, \"repositories\": 0}, \"runsc\": [], \"disk_available_bytes\": 42220605440, \"memory_available_bytes\": 15584849920, \"pg_connections\": 10, \"tunnel_status\": 200}\n",
+      "type": "command",
+      "utc": "2026-12-18T12:19:18.069922+00:00"
+    },
+    {
+      "disk_available_bytes": 42220605440,
+      "markers": {
+        "operations": {
+          "bytes": 0,
+          "count": 0,
+          "expired": 0
+        },
+        "snapshots": {
+          "bytes": 0,
+          "count": 0,
+          "expired": 0
+        }
+      },
+      "memory_available_bytes": 15584849920,
+      "pg_connections": 10,
+      "resources": {
+        "checkpoints": 0,
+        "repositories": 0,
+        "workspaces": 0
+      },
+      "runsc": [],
+      "seq": 6,
+      "services": {
+        "aegis-control": {
+          "configuration": {
+            "auto-hibernate": "false"
+          },
+          "fds": 9,
+          "pid": 76508,
+          "restarts": 0,
+          "rss_kib": 22372,
+          "start_monotonic": "15787761965"
+        },
+        "aegis-router": {
+          "configuration": {},
+          "fds": 7,
+          "pid": 76492,
+          "restarts": 0,
+          "rss_kib": 20620,
+          "start_monotonic": "15787737681"
+        },
+        "aegis-worker": {
+          "configuration": {},
+          "fds": 7,
+          "ops_retention_seconds": 900.0,
+          "pid": 76507,
+          "restarts": 0,
+          "rss_kib": 20872,
+          "start_monotonic": "15787760135"
+        }
+      },
+      "tunnel_status": 200,
+      "type": "telemetry",
+      "utc": "2026-12-18T12:19:18.070388+00:00"
+    },
+    {
+      "body": "{\"actor_uid\":\"d799736b-6c3d-45d0-a6c7-6d2be3b5393e\",\"backend\":0,\"epoch\":1,\"routing_id\":\"personal/d799736b-6c3d-45d0-a6c7-6d2be3b5393e\"}\n",
+      "duration_ms": 640.4,
+      "method": "POST",
+      "ok": true,
+      "path": "/v1/actors",
+      "seq": 7,
+      "status": 201,
+      "type": "http",
+      "utc": "2026-12-18T12:19:18.711120+00:00"
+    },
+    {
+      "body": "{\"sha256\":\"b45d8a8f82e5691d7b65d5043ce0d55a4464b9232638dba5ee71defa6a1512b7\",\"files\":[{\"path\":\"seed.txt\",\"size\":4122,\"mode\":420,\"sha256\":\"fbba842bae8a9532a161484afc14caeb90cc2b658a7783bcc5c3923fc37078b1\"}]}\n",
+      "duration_ms": 537.5,
+      "method": "PUT",
+      "ok": true,
+      "path": "/v1/actors/d799736b-6c3d-45d0-a6c7-6d2be3b5393e/repo",
+      "seq": 8,
+      "status": 200,
+      "type": "http",
+      "utc": "2026-12-18T12:19:19.249015+00:00"
+    },
+    {
+      "actor_uid": "d799736b-6c3d-45d0-a6c7-6d2be3b5393e",
+      "archive_bytes": 10240,
+      "repository_file_bytes": 4122,
+      "seq": 9,
+      "type": "session_created",
+      "utc": "2026-12-18T12:19:19.249115+00:00"
+    },
+    {
+      "body": "{\"ExitCode\":0,\"Stdout\":null,\"Stderr\":null,\"DurationMs\":378,\"TimedOut\":false,\"Truncated\":false}\n",
+      "duration_ms": 899.9,
+      "method": "POST",
+      "ok": true,
+      "path": "/v1/actors/d799736b-6c3d-45d0-a6c7-6d2be3b5393e/exec",
+      "seq": 10,
+      "status": 200,
+      "type": "http",
+      "utc": "2026-12-18T12:19:20.149061+00:00"
+    },
+    {
+      "body": "{\"ExitCode\":0,\"Stdout\":\"eyJub25jZSI6ICJkZmM5YmM4NTI1MDA0ZWFkOWNhNzRlZGFhY2I2MGU4OSIsICJwaWQiOiAyNywgImd1ZXN0X3Jzc19raWIiOiAyMTkxNiwgInJhbV9zaGEyNTYiOiAiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsICJmaWxlX3NoYTI1NiI6ICJiN2NlNmZkNmJmMTE4OGMyMmRkYmM2YjZjMDgzZjJiYzUxMWIyMTg2N2U3YzNlZjFlZGIzZDlkOTkzODZkNWI3In0K\",\"Stderr\":null,\"DurationMs\":197,\"TimedOut\":false,\"Truncated\":false}\n",
+      "duration_ms": 697.9,
+      "method": "POST",
+      "ok": true,
+      "path": "/v1/actors/d799736b-6c3d-45d0-a6c7-6d2be3b5393e/exec",
+      "seq": 11,
+      "status": 200,
+      "type": "http",
+      "utc": "2026-12-18T12:19:20.847122+00:00"
+    },
+    {
+      "actor_uid": "d799736b-6c3d-45d0-a6c7-6d2be3b5393e",
+      "file_sha256": "b7ce6fd6bf1188c22ddbc6b6c083f2bc511b21867e7c3ef1edb3d9d99386d5b7",
+      "guest_rss_kib": 21916,
+      "nonce": "dfc9bc8525004ead9ca74edaacb60e89",
+      "pid": 27,
+      "ram_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seq": 12,
+      "type": "state_seeded",
+      "utc": "2026-12-18T12:19:20.847331+00:00",
+      "working_set_mib": 0
+    },
+    {
+      "argv": [
+        "ssh",
+        "-T",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=10",
+        "aegis-ecs",
+        "sudo -n systemctl restart aegis-worker"
+      ],
+      "duration_ms": 540.1,
+      "returncode": 0,
+      "seq": 13,
+      "stderr": "",
+      "stdout": "",
+      "type": "command",
+      "utc": "2026-12-18T12:19:21.387557+00:00"
+    },
+    {
+      "argv": [
+        "ssh",
+        "-T",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=10",
+        "aegis-ecs",
+        "python3 -c 'import time,urllib.request\nfor attempt in range(30):\n try:\n  with urllib.request.urlopen('\"'\"'http://127.0.0.1:8081/healthz'\"'\"',timeout=1) as response:\n   if response.status==200: break\n except OSError as e: print(str(e),flush=True)\n time.sleep(1)\nelse: raise RuntimeError('\"'\"'worker did not become healthy after restart'\"'\"')\n'"
+      ],
+      "duration_ms": 772.4,
+      "returncode": 0,
+      "seq": 14,
+      "stderr": "",
+      "stdout": "",
+      "type": "command",
+      "utc": "2026-12-18T12:19:22.160195+00:00"
+    },
+    {
+      "body": "{\"ExitCode\":0,\"Stdout\":\"eyJub25jZSI6ICJkZmM5YmM4NTI1MDA0ZWFkOWNhNzRlZGFhY2I2MGU4OSIsICJwaWQiOiAyNywgImd1ZXN0X3Jzc19raWIiOiAyMjI2OCwgInJhbV9zaGEyNTYiOiAiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsICJmaWxlX3NoYTI1NiI6ICJiN2NlNmZkNmJmMTE4OGMyMmRkYmM2YjZjMDgzZjJiYzUxMWIyMTg2N2U3YzNlZjFlZGIzZDlkOTkzODZkNWI3In0K\",\"Stderr\":null,\"DurationMs\":192,\"TimedOut\":false,\"Truncated\":false}\n",
+      "duration_ms": 689.2,
+      "method": "POST",
+      "ok": true,
+      "path": "/v1/actors/d799736b-6c3d-45d0-a6c7-6d2be3b5393e/exec",
+      "seq": 15,
+      "status": 200,
+      "type": "http",
+      "utc": "2026-12-18T12:19:22.849736+00:00"
+    },
+    {
+      "actor_uid": "d799736b-6c3d-45d0-a6c7-6d2be3b5393e",
+      "file_sha256": "b7ce6fd6bf1188c22ddbc6b6c083f2bc511b21867e7c3ef1edb3d9d99386d5b7",
+      "guest_rss_kib": 22268,
+      "nonce": "dfc9bc8525004ead9ca74edaacb60e89",
+      "pid": 27,
+      "ram_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seq": 16,
+      "type": "state_verified",
+      "utc": "2026-12-18T12:19:22.849976+00:00"
+    },
+    {
+      "body": "diff --git a/state.txt b/state.txt\nnew file mode 100644\nindex 0000000000000000000000000000000000000000..9abed64ce6b81791389c54f8733017522e9a125d\n--- /dev/null\n+++ b/state.txt\n@@ -0,0 +1 @@\n+dfc9bc8525004ead9ca74edaacb60e89\n\\ No newline at end of file\n",
+      "duration_ms": 501.6,
+      "method": "GET",
+      "ok": true,
+      "path": "/v1/actors/d799736b-6c3d-45d0-a6c7-6d2be3b5393e/diff",
+      "seq": 17,
+      "status": 200,
+      "type": "http",
+      "utc": "2026-12-18T12:19:23.351695+00:00"
+    },
+    {
+      "argv": [
+        "ssh",
+        "-T",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=10",
+        "aegis-ecs",
+        "sudo -n python3 -c '\nimport json,os,pathlib,re,subprocess,sys,time,urllib.request\nroot=pathlib.Path(sys.argv[1]); retention=float(sys.argv[2]); backend=sys.argv[3]\ndef command(argv): return subprocess.check_output(argv,text=True).strip()\ndef process(pid):\n try:\n  status=pathlib.Path(f'\"'\"'/proc/{pid}/status'\"'\"').read_text().splitlines()\n  return {'\"'\"'pid'\"'\"':pid,'\"'\"'rss_kib'\"'\"':int(next(x.split()[1] for x in status if x.startswith('\"'\"'VmRSS:'\"'\"'))),'\"'\"'fds'\"'\"':len(list(pathlib.Path(f'\"'\"'/proc/{pid}/fd'\"'\"').iterdir()))}\n except FileNotFoundError: return {'\"'\"'pid'\"'\"':pid,'\"'\"'exited_during_sample'\"'\"':True}\nservices={}\nfor service in ('\"'\"'aegis-control'\"'\"','\"'\"'aegis-worker'\"'\"','\"'\"'aegis-router'\"'\"'):\n values=dict(line.split('\"'\"'='\"'\"',1) for line in command(['\"'\"'systemctl'\"'\"','\"'\"'show'\"'\"',service,'\"'\"'-p'\"'\"','\"'\"'MainPID'\"'\"','\"'\"'-p'\"'\"','\"'\"'NRestarts'\"'\"','\"'\"'-p'\"'\"','\"'\"'ExecMainStartTimestampMonotonic'\"'\"']).splitlines())\n services[service]={**process(int(values['\"'\"'MainPID'\"'\"'])),'\"'\"'restarts'\"'\"':int(values['\"'\"'NRestarts'\"'\"']),'\"'\"'start_monotonic'\"'\"':values['\"'\"'ExecMainStartTimestampMonotonic'\"'\"']}\n argv=pathlib.Path('\"'\"'/proc/'\"'\"'+values['\"'\"'MainPID'\"'\"']+'\"'\"'/cmdline'\"'\"').read_bytes().decode().strip('\"'\"'\\0'\"'\"').split('\"'\"'\\0'\"'\"')\n selected={}\n for i,arg in enumerate(argv):\n  name,_,value=arg.lstrip('\"'\"'-'\"'\"').partition('\"'\"'='\"'\"')\n  if name in ('\"'\"'gc-interval'\"'\"','\"'\"'ops-retention'\"'\"','\"'\"'auto-hibernate'\"'\"'):\n   selected[name]=value or (argv[i+1] if i+1<len(argv) else '\"'\"''\"'\"')\n services[service]['\"'\"'configuration'\"'\"']=selected\n if service=='\"'\"'aegis-worker'\"'\"':\n  duration=selected.get('\"'\"'ops-retention'\"'\"','\"'\"'15m'\"'\"')\n  units={'\"'\"'h'\"'\"':3600,'\"'\"'m'\"'\"':60,'\"'\"'s'\"'\"':1,'\"'\"'ms'\"'\"':.001,'\"'\"'us'\"'\"':.000001,'\"'\"'ns'\"'\"':.000000001}\n  parts=re.findall(r'\"'\"'([0-9.]+)(ms|us|ns|h|m|s)'\"'\"',duration)\n  if '\"'\"''\"'\"'.join(n+unit for n,unit in parts)!=duration: raise ValueError('\"'\"'unsupported ops-retention '\"'\"'+duration)\n  services[service]['\"'\"'ops_retention_seconds'\"'\"']=sum(float(n)*units[unit] for n,unit in parts)\ndef file_stats(paths):\n result=[]\n for path in paths:\n  try: result.append(path.stat())\n  except FileNotFoundError: pass\n return result\nmarkers={}\nfor kind,pattern in (('\"'\"'operations'\"'\"','\"'\"'*.json'\"'\"'),('\"'\"'snapshots'\"'\"','\"'\"'snapshot-*.json'\"'\"')):\n paths=[p for p in (root/'\"'\"'operations'\"'\"').glob(pattern) if kind=='\"'\"'snapshots'\"'\"' or not p.name.startswith('\"'\"'snapshot-'\"'\"')]\n stats=file_stats(paths)\n markers[kind]={'\"'\"'count'\"'\"':len(stats),'\"'\"'bytes'\"'\"':sum(p.st_size for p in stats),'\"'\"'expired'\"'\"':sum(time.time()-p.st_mtime>retention+65 for p in stats)}\ncontainers=json.loads(command(['\"'\"'runsc'\"'\"','\"'\"'--platform=systrap'\"'\"','\"'\"'list'\"'\"','\"'\"'--format=json'\"'\"'])) or []\nfor row in containers:\n if row.get('\"'\"'pid'\"'\"',0)>0:\n  row['\"'\"'host_process'\"'\"']=process(row['\"'\"'pid'\"'\"'])\nmem=dict((line.split('\"'\"':'\"'\"')[0],int(line.split()[1])) for line in pathlib.Path('\"'\"'/proc/meminfo'\"'\"').read_text().splitlines() if line.startswith(('\"'\"'MemAvailable:'\"'\"','\"'\"'MemTotal:'\"'\"')))\ndisk_root=root/'\"'\"'btrfs'\"'\"' if (root/'\"'\"'btrfs'\"'\"').exists() else root\nws_dir=root/'\"'\"'btrfs/workspaces'\"'\"' if (root/'\"'\"'btrfs/workspaces'\"'\"').exists() else root/'\"'\"'workspaces'\"'\"'\nrepo_dir=root/'\"'\"'btrfs/repositories'\"'\"' if (root/'\"'\"'btrfs/repositories'\"'\"').exists() else root/'\"'\"'operations/repositories'\"'\"'\nfs=os.statvfs(disk_root)\nwith urllib.request.urlopen(backend+'\"'\"'/health'\"'\"',timeout=5) as response: tunnel_status=response.status\nprint(json.dumps({'\"'\"'services'\"'\"':services,'\"'\"'markers'\"'\"':markers,'\"'\"'resources'\"'\"':{name:len(list(path.iterdir())) if path.exists() else 0 for name,path in {'\"'\"'workspaces'\"'\"':ws_dir,'\"'\"'checkpoints'\"'\"':root/'\"'\"'checkpoints'\"'\"','\"'\"'repositories'\"'\"':repo_dir}.items()},'\"'\"'runsc'\"'\"':containers,'\"'\"'disk_available_bytes'\"'\"':fs.f_bavail*fs.f_frsize,'\"'\"'memory_available_bytes'\"'\"':mem['\"'\"'MemAvailable'\"'\"']*1024,'\"'\"'pg_connections'\"'\"':int(command(['\"'\"'sudo'\"'\"','\"'\"'-n'\"'\"','\"'\"'-u'\"'\"','\"'\"'postgres'\"'\"','\"'\"'psql'\"'\"','\"'\"'-At'\"'\"','\"'\"'-d'\"'\"','\"'\"'postgres'\"'\"','\"'\"'-c'\"'\"','\"'\"'SELECT count(*) FROM pg_stat_activity'\"'\"'])),'\"'\"'tunnel_status'\"'\"':tunnel_status}))\n' /var/lib/aegis 900 http://127.0.0.1:8000"
+      ],
+      "duration_ms": 917.2,
+      "returncode": 0,
+      "seq": 18,
+      "stderr": "",
+      "stdout": "{\"services\": {\"aegis-control\": {\"pid\": 76508, \"rss_kib\": 22488, \"fds\": 11, \"restarts\": 0, \"start_monotonic\": \"15787761965\", \"configuration\": {\"auto-hibernate\": \"false\"}}, \"aegis-worker\": {\"pid\": 77118, \"rss_kib\": 18300, \"fds\": 8, \"restarts\": 0, \"start_monotonic\": \"15959605239\", \"configuration\": {}, \"ops_retention_seconds\": 900.0}, \"aegis-router\": {\"pid\": 76492, \"rss_kib\": 20740, \"fds\": 8, \"restarts\": 0, \"start_monotonic\": \"15787737681\", \"configuration\": {}}}, \"markers\": {\"operations\": {\"count\": 1, \"bytes\": 650, \"expired\": 0}, \"snapshots\": {\"count\": 0, \"bytes\": 0, \"expired\": 0}}, \"resources\": {\"workspaces\": 1, \"checkpoints\": 0, \"repositories\": 1}, \"runsc\": [{\"ociVersion\": \"1.1.0-rc.1\", \"id\": \"d799736b-6c3d-45d0-a6c7-6d2be3b5393e\", \"status\": \"running\", \"pid\": 77027, \"bundle\": \"/var/lib/aegis/btrfs/bundles/d799736b-6c3d-45d0-a6c7-6d2be3b5393e\", \"annotations\": {\"aegis.parent-subvolume\": \"\"}, \"host_process\": {\"pid\": 77027, \"rss_kib\": 45568, \"fds\": 263}}], \"disk_available_bytes\": 42220605440, \"memory_available_bytes\": 15561445376, \"pg_connections\": 10, \"tunnel_status\": 200}\n",
+      "type": "command",
+      "utc": "2026-12-18T12:19:24.269154+00:00"
+    },
+    {
+      "disk_available_bytes": 42220605440,
+      "markers": {
+        "operations": {
+          "bytes": 650,
+          "count": 1,
+          "expired": 0
+        },
+        "snapshots": {
+          "bytes": 0,
+          "count": 0,
+          "expired": 0
+        }
+      },
+      "memory_available_bytes": 15561445376,
+      "pg_connections": 10,
+      "resources": {
+        "checkpoints": 0,
+        "repositories": 1,
+        "workspaces": 1
+      },
+      "runsc": [
+        {
+          "annotations": {
+            "aegis.parent-subvolume": ""
+          },
+          "bundle": "/var/lib/aegis/btrfs/bundles/d799736b-6c3d-45d0-a6c7-6d2be3b5393e",
+          "host_process": {
+            "fds": 263,
+            "pid": 77027,
+            "rss_kib": 45568
+          },
+          "id": "d799736b-6c3d-45d0-a6c7-6d2be3b5393e",
+          "ociVersion": "1.1.0-rc.1",
+          "pid": 77027,
+          "status": "running"
+        }
+      ],
+      "seq": 19,
+      "services": {
+        "aegis-control": {
+          "configuration": {
+            "auto-hibernate": "false"
+          },
+          "fds": 11,
+          "pid": 76508,
+          "restarts": 0,
+          "rss_kib": 22488,
+          "start_monotonic": "15787761965"
+        },
+        "aegis-router": {
+          "configuration": {},
+          "fds": 8,
+          "pid": 76492,
+          "restarts": 0,
+          "rss_kib": 20740,
+          "start_monotonic": "15787737681"
+        },
+        "aegis-worker": {
+          "configuration": {},
+          "fds": 8,
+          "ops_retention_seconds": 900.0,
+          "pid": 77118,
+          "restarts": 0,
+          "rss_kib": 18300,
+          "start_monotonic": "15959605239"
+        }
+      },
+      "tunnel_status": 200,
+      "type": "telemetry",
+      "utc": "2026-12-18T12:19:24.269419+00:00"
+    },
+    {
+      "body": "{\"manifest_id\":\"eb0d0b4c-9cdd-4bd1-ba5b-0357ba3a6805\",\"size_bytes\":1728623,\"stage_ms\":{\"drain_ms\":1,\"local_checkpoint_ms\":157},\"suspend_ms\":293}\n",
+      "duration_ms": 790.4,
+      "method": "POST",
+      "ok": true,
+      "path": "/v1/actors/d799736b-6c3d-45d0-a6c7-6d2be3b5393e/suspend",
+      "seq": 20,
+      "status": 200,
+      "type": "http",
+      "utc": "2026-12-18T12:19:25.059933+00:00"
+    },
+    {
+      "body": "{\"backend\":0,\"restore_ms\":261,\"restore_tier\":\"WARM_LOCAL\",\"stage_ms\":{\"egress_ready_ms\":0,\"runsc_restore_ms\":256},\"worker_id\":\"worker-1\"}\n",
+      "duration_ms": 776.6,
+      "method": "POST",
+      "ok": true,
+      "path": "/v1/actors/d799736b-6c3d-45d0-a6c7-6d2be3b5393e/restore",
+      "seq": 21,
+      "status": 200,
+      "type": "http",
+      "utc": "2026-12-18T12:19:25.836661+00:00"
+    },
+    {
+      "body": "{\"ExitCode\":0,\"Stdout\":\"eyJub25jZSI6ICJkZmM5YmM4NTI1MDA0ZWFkOWNhNzRlZGFhY2I2MGU4OSIsICJwaWQiOiAyNywgImd1ZXN0X3Jzc19raWIiOiAxNTAwOCwgInJhbV9zaGEyNTYiOiAiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsICJmaWxlX3NoYTI1NiI6ICJiN2NlNmZkNmJmMTE4OGMyMmRkYmM2YjZjMDgzZjJiYzUxMWIyMTg2N2U3YzNlZjFlZGIzZDlkOTkzODZkNWI3In0K\",\"Stderr\":null,\"DurationMs\":190,\"TimedOut\":false,\"Truncated\":false}\n",
+      "duration_ms": 748.6,
+      "method": "POST",
+      "ok": true,
+      "path": "/v1/actors/d799736b-6c3d-45d0-a6c7-6d2be3b5393e/exec",
+      "seq": 22,
+      "status": 200,
+      "type": "http",
+      "utc": "2026-12-18T12:19:26.585466+00:00"
+    },
+    {
+      "actor_uid": "d799736b-6c3d-45d0-a6c7-6d2be3b5393e",
+      "file_sha256": "b7ce6fd6bf1188c22ddbc6b6c083f2bc511b21867e7c3ef1edb3d9d99386d5b7",
+      "guest_rss_kib": 15008,
+      "nonce": "dfc9bc8525004ead9ca74edaacb60e89",
+      "pid": 27,
+      "ram_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seq": 23,
+      "type": "state_verified",
+      "utc": "2026-12-18T12:19:26.585615+00:00"
+    },
+    {
+      "body": "diff --git a/state.txt b/state.txt\nnew file mode 100644\nindex 0000000000000000000000000000000000000000..9abed64ce6b81791389c54f8733017522e9a125d\n--- /dev/null\n+++ b/state.txt\n@@ -0,0 +1 @@\n+dfc9bc8525004ead9ca74edaacb60e89\n\\ No newline at end of file\n",
+      "duration_ms": 500.9,
+      "method": "GET",
+      "ok": true,
+      "path": "/v1/actors/d799736b-6c3d-45d0-a6c7-6d2be3b5393e/diff",
+      "seq": 24,
+      "status": 200,
+      "type": "http",
+      "utc": "2026-12-18T12:19:27.086629+00:00"
+    },
+    {
+      "argv": [
+        "ssh",
+        "-T",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=10",
+        "aegis-ecs",
+        "sudo -n python3 -c '\nimport json,os,pathlib,re,subprocess,sys,time,urllib.request\nroot=pathlib.Path(sys.argv[1]); retention=float(sys.argv[2]); backend=sys.argv[3]\ndef command(argv): return subprocess.check_output(argv,text=True).strip()\ndef process(pid):\n try:\n  status=pathlib.Path(f'\"'\"'/proc/{pid}/status'\"'\"').read_text().splitlines()\n  return {'\"'\"'pid'\"'\"':pid,'\"'\"'rss_kib'\"'\"':int(next(x.split()[1] for x in status if x.startswith('\"'\"'VmRSS:'\"'\"'))),'\"'\"'fds'\"'\"':len(list(pathlib.Path(f'\"'\"'/proc/{pid}/fd'\"'\"').iterdir()))}\n except FileNotFoundError: return {'\"'\"'pid'\"'\"':pid,'\"'\"'exited_during_sample'\"'\"':True}\nservices={}\nfor service in ('\"'\"'aegis-control'\"'\"','\"'\"'aegis-worker'\"'\"','\"'\"'aegis-router'\"'\"'):\n values=dict(line.split('\"'\"'='\"'\"',1) for line in command(['\"'\"'systemctl'\"'\"','\"'\"'show'\"'\"',service,'\"'\"'-p'\"'\"','\"'\"'MainPID'\"'\"','\"'\"'-p'\"'\"','\"'\"'NRestarts'\"'\"','\"'\"'-p'\"'\"','\"'\"'ExecMainStartTimestampMonotonic'\"'\"']).splitlines())\n services[service]={**process(int(values['\"'\"'MainPID'\"'\"'])),'\"'\"'restarts'\"'\"':int(values['\"'\"'NRestarts'\"'\"']),'\"'\"'start_monotonic'\"'\"':values['\"'\"'ExecMainStartTimestampMonotonic'\"'\"']}\n argv=pathlib.Path('\"'\"'/proc/'\"'\"'+values['\"'\"'MainPID'\"'\"']+'\"'\"'/cmdline'\"'\"').read_bytes().decode().strip('\"'\"'\\0'\"'\"').split('\"'\"'\\0'\"'\"')\n selected={}\n for i,arg in enumerate(argv):\n  name,_,value=arg.lstrip('\"'\"'-'\"'\"').partition('\"'\"'='\"'\"')\n  if name in ('\"'\"'gc-interval'\"'\"','\"'\"'ops-retention'\"'\"','\"'\"'auto-hibernate'\"'\"'):\n   selected[name]=value or (argv[i+1] if i+1<len(argv) else '\"'\"''\"'\"')\n services[service]['\"'\"'configuration'\"'\"']=selected\n if service=='\"'\"'aegis-worker'\"'\"':\n  duration=selected.get('\"'\"'ops-retention'\"'\"','\"'\"'15m'\"'\"')\n  units={'\"'\"'h'\"'\"':3600,'\"'\"'m'\"'\"':60,'\"'\"'s'\"'\"':1,'\"'\"'ms'\"'\"':.001,'\"'\"'us'\"'\"':.000001,'\"'\"'ns'\"'\"':.000000001}\n  parts=re.findall(r'\"'\"'([0-9.]+)(ms|us|ns|h|m|s)'\"'\"',duration)\n  if '\"'\"''\"'\"'.join(n+unit for n,unit in parts)!=duration: raise ValueError('\"'\"'unsupported ops-retention '\"'\"'+duration)\n  services[service]['\"'\"'ops_retention_seconds'\"'\"']=sum(float(n)*units[unit] for n,unit in parts)\ndef file_stats(paths):\n result=[]\n for path in paths:\n  try: result.append(path.stat())\n  except FileNotFoundError: pass\n return result\nmarkers={}\nfor kind,pattern in (('\"'\"'operations'\"'\"','\"'\"'*.json'\"'\"'),('\"'\"'snapshots'\"'\"','\"'\"'snapshot-*.json'\"'\"')):\n paths=[p for p in (root/'\"'\"'operations'\"'\"').glob(pattern) if kind=='\"'\"'snapshots'\"'\"' or not p.name.startswith('\"'\"'snapshot-'\"'\"')]\n stats=file_stats(paths)\n markers[kind]={'\"'\"'count'\"'\"':len(stats),'\"'\"'bytes'\"'\"':sum(p.st_size for p in stats),'\"'\"'expired'\"'\"':sum(time.time()-p.st_mtime>retention+65 for p in stats)}\ncontainers=json.loads(command(['\"'\"'runsc'\"'\"','\"'\"'--platform=systrap'\"'\"','\"'\"'list'\"'\"','\"'\"'--format=json'\"'\"'])) or []\nfor row in containers:\n if row.get('\"'\"'pid'\"'\"',0)>0:\n  row['\"'\"'host_process'\"'\"']=process(row['\"'\"'pid'\"'\"'])\nmem=dict((line.split('\"'\"':'\"'\"')[0],int(line.split()[1])) for line in pathlib.Path('\"'\"'/proc/meminfo'\"'\"').read_text().splitlines() if line.startswith(('\"'\"'MemAvailable:'\"'\"','\"'\"'MemTotal:'\"'\"')))\ndisk_root=root/'\"'\"'btrfs'\"'\"' if (root/'\"'\"'btrfs'\"'\"').exists() else root\nws_dir=root/'\"'\"'btrfs/workspaces'\"'\"' if (root/'\"'\"'btrfs/workspaces'\"'\"').exists() else root/'\"'\"'workspaces'\"'\"'\nrepo_dir=root/'\"'\"'btrfs/repositories'\"'\"' if (root/'\"'\"'btrfs/repositories'\"'\"').exists() else root/'\"'\"'operations/repositories'\"'\"'\nfs=os.statvfs(disk_root)\nwith urllib.request.urlopen(backend+'\"'\"'/health'\"'\"',timeout=5) as response: tunnel_status=response.status\nprint(json.dumps({'\"'\"'services'\"'\"':services,'\"'\"'markers'\"'\"':markers,'\"'\"'resources'\"'\"':{name:len(list(path.iterdir())) if path.exists() else 0 for name,path in {'\"'\"'workspaces'\"'\"':ws_dir,'\"'\"'checkpoints'\"'\"':root/'\"'\"'checkpoints'\"'\"','\"'\"'repositories'\"'\"':repo_dir}.items()},'\"'\"'runsc'\"'\"':containers,'\"'\"'disk_available_bytes'\"'\"':fs.f_bavail*fs.f_frsize,'\"'\"'memory_available_bytes'\"'\"':mem['\"'\"'MemAvailable'\"'\"']*1024,'\"'\"'pg_connections'\"'\"':int(command(['\"'\"'sudo'\"'\"','\"'\"'-n'\"'\"','\"'\"'-u'\"'\"','\"'\"'postgres'\"'\"','\"'\"'psql'\"'\"','\"'\"'-At'\"'\"','\"'\"'-d'\"'\"','\"'\"'postgres'\"'\"','\"'\"'-c'\"'\"','\"'\"'SELECT count(*) FROM pg_stat_activity'\"'\"'])),'\"'\"'tunnel_status'\"'\"':tunnel_status}))\n' /var/lib/aegis 900 http://127.0.0.1:8000"
+      ],
+      "duration_ms": 1080.0,
+      "returncode": 0,
+      "seq": 25,
+      "stderr": "",
+      "stdout": "{\"services\": {\"aegis-control\": {\"pid\": 76508, \"rss_kib\": 22668, \"fds\": 11, \"restarts\": 0, \"start_monotonic\": \"15787761965\", \"configuration\": {\"auto-hibernate\": \"false\"}}, \"aegis-worker\": {\"pid\": 77118, \"rss_kib\": 19708, \"fds\": 8, \"restarts\": 0, \"start_monotonic\": \"15959605239\", \"configuration\": {}, \"ops_retention_seconds\": 900.0}, \"aegis-router\": {\"pid\": 76492, \"rss_kib\": 20804, \"fds\": 8, \"restarts\": 0, \"start_monotonic\": \"15787737681\", \"configuration\": {}}}, \"markers\": {\"operations\": {\"count\": 3, \"bytes\": 2299, \"expired\": 0}, \"snapshots\": {\"count\": 1, \"bytes\": 721, \"expired\": 0}}, \"resources\": {\"workspaces\": 1, \"checkpoints\": 1, \"repositories\": 1}, \"runsc\": [{\"ociVersion\": \"1.1.0-rc.1\", \"id\": \"d799736b-6c3d-45d0-a6c7-6d2be3b5393e\", \"status\": \"running\", \"pid\": 77203, \"bundle\": \"/var/lib/aegis/btrfs/bundles/d799736b-6c3d-45d0-a6c7-6d2be3b5393e\", \"annotations\": {\"aegis.parent-subvolume\": \"\"}, \"host_process\": {\"pid\": 77203, \"rss_kib\": 72216, \"fds\": 203}}], \"disk_available_bytes\": 42220593152, \"memory_available_bytes\": 15549087744, \"pg_connections\": 10, \"tunnel_status\": 200}\n",
+      "type": "command",
+      "utc": "2026-12-18T12:19:28.166910+00:00"
+    },
+    {
+      "disk_available_bytes": 42220593152,
+      "markers": {
+        "operations": {
+          "bytes": 2299,
+          "count": 3,
+          "expired": 0
+        },
+        "snapshots": {
+          "bytes": 721,
+          "count": 1,
+          "expired": 0
+        }
+      },
+      "memory_available_bytes": 15549087744,
+      "pg_connections": 10,
+      "resources": {
+        "checkpoints": 1,
+        "repositories": 1,
+        "workspaces": 1
+      },
+      "runsc": [
+        {
+          "annotations": {
+            "aegis.parent-subvolume": ""
+          },
+          "bundle": "/var/lib/aegis/btrfs/bundles/d799736b-6c3d-45d0-a6c7-6d2be3b5393e",
+          "host_process": {
+            "fds": 203,
+            "pid": 77203,
+            "rss_kib": 72216
+          },
+          "id": "d799736b-6c3d-45d0-a6c7-6d2be3b5393e",
+          "ociVersion": "1.1.0-rc.1",
+          "pid": 77203,
+          "status": "running"
+        }
+      ],
+      "seq": 26,
+      "services": {
+        "aegis-control": {
+          "configuration": {
+            "auto-hibernate": "false"
+          },
+          "fds": 11,
+          "pid": 76508,
+          "restarts": 0,
+          "rss_kib": 22668,
+          "start_monotonic": "15787761965"
+        },
+        "aegis-router": {
+          "configuration": {},
+          "fds": 8,
+          "pid": 76492,
+          "restarts": 0,
+          "rss_kib": 20804,
+          "start_monotonic": "15787737681"
+        },
+        "aegis-worker": {
+          "configuration": {},
+          "fds": 8,
+          "ops_retention_seconds": 900.0,
+          "pid": 77118,
+          "restarts": 0,
+          "rss_kib": 19708,
+          "start_monotonic": "15959605239"
+        }
+      },
+      "tunnel_status": 200,
+      "type": "telemetry",
+      "utc": "2026-12-18T12:19:28.167558+00:00"
+    },
+    {
+      "actor_uid": "d799736b-6c3d-45d0-a6c7-6d2be3b5393e",
+      "checkpoint_bytes": 1728623,
+      "cycle": 1,
+      "disk_available_bytes": 42220593152,
+      "file_sha256": "b7ce6fd6bf1188c22ddbc6b6c083f2bc511b21867e7c3ef1edb3d9d99386d5b7",
+      "guest_rss_kib": 15008,
+      "nonce": "dfc9bc8525004ead9ca74edaacb60e89",
+      "pid": 27,
+      "ram_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "restore": {
+        "backend": 0,
+        "restore_ms": 261,
+        "restore_tier": "WARM_LOCAL",
+        "stage_ms": {
+          "egress_ready_ms": 0,
+          "runsc_restore_ms": 256
+        },
+        "worker_id": "worker-1"
+      },
+      "restore_ms": 776.8,
+      "seq": 27,
+      "suspend": {
+        "manifest_id": "eb0d0b4c-9cdd-4bd1-ba5b-0357ba3a6805",
+        "size_bytes": 1728623,
+        "stage_ms": {
+          "drain_ms": 1,
+          "local_checkpoint_ms": 157
+        },
+        "suspend_ms": 293
+      },
+      "suspend_ms": 790.5,
+      "type": "checkpoint_cycle",
+      "utc": "2026-12-18T12:19:28.167797+00:00",
+      "working_set_mib": 0
+    },
+    {
+      "body": "",
+      "duration_ms": 627.0,
+      "method": "DELETE",
+      "ok": true,
+      "path": "/v1/actors/d799736b-6c3d-45d0-a6c7-6d2be3b5393e",
+      "seq": 28,
+      "status": 202,
+      "type": "http",
+      "utc": "2026-12-18T12:19:28.794966+00:00"
+    },
+    {
+      "body": "{\"tenant_id\":\"personal\",\"actor_uid\":\"d799736b-6c3d-45d0-a6c7-6d2be3b5393e\",\"lineage_root_id\":\"e6fd63c4-1dbe-41ad-b3f2-f7a7728b54ba\",\"routing_id\":\"personal/d799736b-6c3d-45d0-a6c7-6d2be3b5393e\",\"fork_group_id\":null,\"branch_index\":0,\"state\":\"TERMINATED\",\"epoch\":1,\"owner_worker_id\":\"worker-1\",\"lease_expires_at\":null,\"state_deadline_at\":null,\"active_manifest_id\":null,\"last_event_seq\":2,\"checkpoint_seq\":1,\"runtime_fingerprint\":\"runsc-20250210-ubuntu24\",\"primary_backend\":0,\"dirty_mem_mb\":0,\"created_at\":\"2026-12-18T20:19:18.499417+08:00\",\"updated_at\":\"2026-12-18T20:19:28.719858+08:00\",\"last_active_at\":\"2026-12-18T20:19:26.464752+08:00\"}\n",
+      "duration_ms": 489.9,
+      "method": "GET",
+      "ok": true,
+      "path": "/v1/actors/d799736b-6c3d-45d0-a6c7-6d2be3b5393e",
+      "seq": 29,
+      "status": 200,
+      "type": "http",
+      "utc": "2026-12-18T12:19:29.284973+00:00"
+    },
+    {
+      "actor_uid": "d799736b-6c3d-45d0-a6c7-6d2be3b5393e",
+      "seq": 30,
+      "type": "actor_terminated",
+      "utc": "2026-12-18T12:19:29.285159+00:00"
+    },
+    {
+      "body": "{\"complete\":true}\n",
+      "duration_ms": 480.6,
+      "method": "GET",
+      "ok": true,
+      "path": "/v1/actors/d799736b-6c3d-45d0-a6c7-6d2be3b5393e/cleanup",
+      "seq": 31,
+      "status": 200,
+      "type": "http",
+      "utc": "2026-12-18T12:19:29.765867+00:00"
+    },
+    {
+      "actor_uid": "d799736b-6c3d-45d0-a6c7-6d2be3b5393e",
+      "seq": 32,
+      "type": "actor_cleanup_complete",
+      "utc": "2026-12-18T12:19:29.766068+00:00"
+    },
+    {
+      "seconds": 65,
+      "seq": 33,
+      "type": "final_gc_wait",
+      "utc": "2026-12-18T12:19:29.766221+00:00"
+    },
+    {
+      "argv": [
+        "ssh",
+        "-T",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=10",
+        "aegis-ecs",
+        "sudo -n python3 -c '\nimport json,os,pathlib,re,subprocess,sys,time,urllib.request\nroot=pathlib.Path(sys.argv[1]); retention=float(sys.argv[2]); backend=sys.argv[3]\ndef command(argv): return subprocess.check_output(argv,text=True).strip()\ndef process(pid):\n try:\n  status=pathlib.Path(f'\"'\"'/proc/{pid}/status'\"'\"').read_text().splitlines()\n  return {'\"'\"'pid'\"'\"':pid,'\"'\"'rss_kib'\"'\"':int(next(x.split()[1] for x in status if x.startswith('\"'\"'VmRSS:'\"'\"'))),'\"'\"'fds'\"'\"':len(list(pathlib.Path(f'\"'\"'/proc/{pid}/fd'\"'\"').iterdir()))}\n except FileNotFoundError: return {'\"'\"'pid'\"'\"':pid,'\"'\"'exited_during_sample'\"'\"':True}\nservices={}\nfor service in ('\"'\"'aegis-control'\"'\"','\"'\"'aegis-worker'\"'\"','\"'\"'aegis-router'\"'\"'):\n values=dict(line.split('\"'\"'='\"'\"',1) for line in command(['\"'\"'systemctl'\"'\"','\"'\"'show'\"'\"',service,'\"'\"'-p'\"'\"','\"'\"'MainPID'\"'\"','\"'\"'-p'\"'\"','\"'\"'NRestarts'\"'\"','\"'\"'-p'\"'\"','\"'\"'ExecMainStartTimestampMonotonic'\"'\"']).splitlines())\n services[service]={**process(int(values['\"'\"'MainPID'\"'\"'])),'\"'\"'restarts'\"'\"':int(values['\"'\"'NRestarts'\"'\"']),'\"'\"'start_monotonic'\"'\"':values['\"'\"'ExecMainStartTimestampMonotonic'\"'\"']}\n argv=pathlib.Path('\"'\"'/proc/'\"'\"'+values['\"'\"'MainPID'\"'\"']+'\"'\"'/cmdline'\"'\"').read_bytes().decode().strip('\"'\"'\\0'\"'\"').split('\"'\"'\\0'\"'\"')\n selected={}\n for i,arg in enumerate(argv):\n  name,_,value=arg.lstrip('\"'\"'-'\"'\"').partition('\"'\"'='\"'\"')\n  if name in ('\"'\"'gc-interval'\"'\"','\"'\"'ops-retention'\"'\"','\"'\"'auto-hibernate'\"'\"'):\n   selected[name]=value or (argv[i+1] if i+1<len(argv) else '\"'\"''\"'\"')\n services[service]['\"'\"'configuration'\"'\"']=selected\n if service=='\"'\"'aegis-worker'\"'\"':\n  duration=selected.get('\"'\"'ops-retention'\"'\"','\"'\"'15m'\"'\"')\n  units={'\"'\"'h'\"'\"':3600,'\"'\"'m'\"'\"':60,'\"'\"'s'\"'\"':1,'\"'\"'ms'\"'\"':.001,'\"'\"'us'\"'\"':.000001,'\"'\"'ns'\"'\"':.000000001}\n  parts=re.findall(r'\"'\"'([0-9.]+)(ms|us|ns|h|m|s)'\"'\"',duration)\n  if '\"'\"''\"'\"'.join(n+unit for n,unit in parts)!=duration: raise ValueError('\"'\"'unsupported ops-retention '\"'\"'+duration)\n  services[service]['\"'\"'ops_retention_seconds'\"'\"']=sum(float(n)*units[unit] for n,unit in parts)\ndef file_stats(paths):\n result=[]\n for path in paths:\n  try: result.append(path.stat())\n  except FileNotFoundError: pass\n return result\nmarkers={}\nfor kind,pattern in (('\"'\"'operations'\"'\"','\"'\"'*.json'\"'\"'),('\"'\"'snapshots'\"'\"','\"'\"'snapshot-*.json'\"'\"')):\n paths=[p for p in (root/'\"'\"'operations'\"'\"').glob(pattern) if kind=='\"'\"'snapshots'\"'\"' or not p.name.startswith('\"'\"'snapshot-'\"'\"')]\n stats=file_stats(paths)\n markers[kind]={'\"'\"'count'\"'\"':len(stats),'\"'\"'bytes'\"'\"':sum(p.st_size for p in stats),'\"'\"'expired'\"'\"':sum(time.time()-p.st_mtime>retention+65 for p in stats)}\ncontainers=json.loads(command(['\"'\"'runsc'\"'\"','\"'\"'--platform=systrap'\"'\"','\"'\"'list'\"'\"','\"'\"'--format=json'\"'\"'])) or []\nfor row in containers:\n if row.get('\"'\"'pid'\"'\"',0)>0:\n  row['\"'\"'host_process'\"'\"']=process(row['\"'\"'pid'\"'\"'])\nmem=dict((line.split('\"'\"':'\"'\"')[0],int(line.split()[1])) for line in pathlib.Path('\"'\"'/proc/meminfo'\"'\"').read_text().splitlines() if line.startswith(('\"'\"'MemAvailable:'\"'\"','\"'\"'MemTotal:'\"'\"')))\ndisk_root=root/'\"'\"'btrfs'\"'\"' if (root/'\"'\"'btrfs'\"'\"').exists() else root\nws_dir=root/'\"'\"'btrfs/workspaces'\"'\"' if (root/'\"'\"'btrfs/workspaces'\"'\"').exists() else root/'\"'\"'workspaces'\"'\"'\nrepo_dir=root/'\"'\"'btrfs/repositories'\"'\"' if (root/'\"'\"'btrfs/repositories'\"'\"').exists() else root/'\"'\"'operations/repositories'\"'\"'\nfs=os.statvfs(disk_root)\nwith urllib.request.urlopen(backend+'\"'\"'/health'\"'\"',timeout=5) as response: tunnel_status=response.status\nprint(json.dumps({'\"'\"'services'\"'\"':services,'\"'\"'markers'\"'\"':markers,'\"'\"'resources'\"'\"':{name:len(list(path.iterdir())) if path.exists() else 0 for name,path in {'\"'\"'workspaces'\"'\"':ws_dir,'\"'\"'checkpoints'\"'\"':root/'\"'\"'checkpoints'\"'\"','\"'\"'repositories'\"'\"':repo_dir}.items()},'\"'\"'runsc'\"'\"':containers,'\"'\"'disk_available_bytes'\"'\"':fs.f_bavail*fs.f_frsize,'\"'\"'memory_available_bytes'\"'\"':mem['\"'\"'MemAvailable'\"'\"']*1024,'\"'\"'pg_connections'\"'\"':int(command(['\"'\"'sudo'\"'\"','\"'\"'-n'\"'\"','\"'\"'-u'\"'\"','\"'\"'postgres'\"'\"','\"'\"'psql'\"'\"','\"'\"'-At'\"'\"','\"'\"'-d'\"'\"','\"'\"'postgres'\"'\"','\"'\"'-c'\"'\"','\"'\"'SELECT count(*) FROM pg_stat_activity'\"'\"'])),'\"'\"'tunnel_status'\"'\"':tunnel_status}))\n' /var/lib/aegis 900 http://127.0.0.1:8000"
+      ],
+      "duration_ms": 881.8,
+      "returncode": 0,
+      "seq": 34,
+      "stderr": "",
+      "stdout": "{\"services\": {\"aegis-control\": {\"pid\": 76508, \"rss_kib\": 22768, \"fds\": 10, \"restarts\": 0, \"start_monotonic\": \"15787761965\", \"configuration\": {\"auto-hibernate\": \"false\"}}, \"aegis-worker\": {\"pid\": 77118, \"rss_kib\": 19716, \"fds\": 7, \"restarts\": 0, \"start_monotonic\": \"15959605239\", \"configuration\": {}, \"ops_retention_seconds\": 900.0}, \"aegis-router\": {\"pid\": 76492, \"rss_kib\": 20764, \"fds\": 8, \"restarts\": 0, \"start_monotonic\": \"15787737681\", \"configuration\": {}}}, \"markers\": {\"operations\": {\"count\": 3, \"bytes\": 2299, \"expired\": 0}, \"snapshots\": {\"count\": 0, \"bytes\": 0, \"expired\": 0}}, \"resources\": {\"workspaces\": 0, \"checkpoints\": 0, \"repositories\": 0}, \"runsc\": [], \"disk_available_bytes\": 42220605440, \"memory_available_bytes\": 15571337216, \"pg_connections\": 10, \"tunnel_status\": 200}\n",
+      "type": "command",
+      "utc": "2026-12-18T12:20:35.650181+00:00"
+    },
+    {
+      "disk_available_bytes": 42220605440,
+      "markers": {
+        "operations": {
+          "bytes": 2299,
+          "count": 3,
+          "expired": 0
+        },
+        "snapshots": {
+          "bytes": 0,
+          "count": 0,
+          "expired": 0
+        }
+      },
+      "memory_available_bytes": 15571337216,
+      "pg_connections": 10,
+      "resources": {
+        "checkpoints": 0,
+        "repositories": 0,
+        "workspaces": 0
+      },
+      "runsc": [],
+      "seq": 35,
+      "services": {
+        "aegis-control": {
+          "configuration": {
+            "auto-hibernate": "false"
+          },
+          "fds": 10,
+          "pid": 76508,
+          "restarts": 0,
+          "rss_kib": 22768,
+          "start_monotonic": "15787761965"
+        },
+        "aegis-router": {
+          "configuration": {},
+          "fds": 8,
+          "pid": 76492,
+          "restarts": 0,
+          "rss_kib": 20764,
+          "start_monotonic": "15787737681"
+        },
+        "aegis-worker": {
+          "configuration": {},
+          "fds": 7,
+          "ops_retention_seconds": 900.0,
+          "pid": 77118,
+          "restarts": 0,
+          "rss_kib": 19716,
+          "start_monotonic": "15959605239"
+        }
+      },
+      "tunnel_status": 200,
+      "type": "telemetry",
+      "utc": "2026-12-18T12:20:35.651661+00:00"
+    },
+    {
+      "returncode": 255,
+      "seq": 36,
+      "type": "forward_stop",
+      "utc": "2026-12-18T12:20:35.653286+00:00"
+    },
+    {
+      "error": "",
+      "ok": true,
+      "seq": 37,
+      "type": "run_end",
+      "utc": "2026-12-18T12:20:35.653380+00:00"
+    }
+  ]
+}

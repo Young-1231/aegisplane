@@ -35,12 +35,33 @@ type ServerConfig struct {
 	Store                                                    *store.Store
 	ObjStore                                                 *objstore.Store
 	Metrics                                                  *obs.Metrics
+	OpsRetention                                             time.Duration
+}
+
+type markerMeta struct {
+	ActorUID    string    `json:"actor_uid"`
+	Kind        string    `json:"kind"`
+	CreatedAt   time.Time `json:"created_at"`
+	CompletedAt time.Time `json:"completed_at"`
+	ManifestID  string    `json:"manifest_id,omitempty"`
 }
 
 type opRecord struct {
+	markerMeta
 	Digest string          `json:"req_digest"`
 	Status int             `json:"status"`
 	Body   json.RawMessage `json:"body"`
+}
+
+type snapshotRecord struct {
+	markerMeta
+	core.Snapshot
+}
+
+type opFlight struct {
+	digest string
+	record opRecord
+	done   chan struct{}
 }
 
 type egressProc struct {
@@ -69,9 +90,15 @@ type Server struct {
 	egresses      map[string]*egressProc
 	desiredEgress map[string]string
 	countOpaque   func(context.Context, core.TenantID, core.ActorUID, core.Epoch) (int, error)
+	opMu          sync.Mutex
+	inFlight      map[string]*opFlight
+	destroyed     map[string]time.Time
 }
 
 func NewServer(c ServerConfig) *Server {
+	if c.OpsRetention <= 0 {
+		c.OpsRetention = 15 * time.Minute
+	}
 	if c.OpsDir == "" {
 		c.OpsDir = "/var/lib/aegis/operations"
 	}
@@ -93,6 +120,8 @@ func NewServer(c ServerConfig) *Server {
 		handles:       map[string]core.SandboxHandle{},
 		egresses:      map[string]*egressProc{},
 		desiredEgress: map[string]string{},
+		inFlight:      map[string]*opFlight{},
+		destroyed:     map[string]time.Time{},
 	}
 	if c.Store != nil {
 		s.countOpaque = c.Store.CountInProgressOpaque
@@ -119,7 +148,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			fail(w, 400, errors.New("bad request"))
 			return
 		}
-		if err := SafeDeleteLocal(r.Context(), s.cfg.BtrfsRoot, s.cfg.CheckpointRoot, q.SubvolPath, q.CheckpointPath); err != nil {
+		if err := s.gcLocal(r.Context(), q); err != nil {
 			fail(w, 400, err)
 			return
 		}
@@ -349,15 +378,16 @@ func (s *Server) handleSandbox(w http.ResponseWriter, r *http.Request, parts []s
 			}
 			key := sha256.Sum256([]byte(q.Directory.SubvolPath + "\n" + q.Directory.CheckpointPath))
 			saved := filepath.Join(s.cfg.OpsDir, fmt.Sprintf("snapshot-%x.json", key))
-			var snap core.Snapshot
+			var savedSnapshot snapshotRecord
 			raw, readErr := os.ReadFile(saved)
 			if readErr == nil {
-				if err := json.Unmarshal(raw, &snap); err != nil {
+				if err := json.Unmarshal(raw, &savedSnapshot); err != nil {
 					return nil, err
 				}
 			} else if !errors.Is(readErr, os.ErrNotExist) {
 				return nil, readErr
 			}
+			snap := savedSnapshot.Snapshot
 			s.mu.Lock()
 			h, ok := s.handles[uid]
 			s.mu.Unlock()
@@ -398,7 +428,7 @@ func (s *Server) handleSandbox(w http.ResponseWriter, r *http.Request, parts []s
 					return nil, err
 				}
 				stages["local_checkpoint_ms"] = time.Since(tSnap).Milliseconds()
-				data, _ := json.Marshal(snap)
+				data, _ := json.Marshal(snapshotRecord{markerMeta: markerMeta{ActorUID: uid, Kind: "snapshot", CreatedAt: tSnap, CompletedAt: time.Now(), ManifestID: filepath.Base(snap.CheckpointPath)}, Snapshot: snap})
 				if err := writeDurable(saved, data); err != nil {
 					return nil, err
 				}
@@ -577,6 +607,13 @@ func (s *Server) handleSandbox(w http.ResponseWriter, r *http.Request, parts []s
 				fail(w, 500, err)
 				return
 			}
+			s.mu.Lock()
+			s.destroyed[uid] = time.Now()
+			s.mu.Unlock()
+			if err := s.reapSnapshots(uid, ""); err != nil {
+				fail(w, 500, err)
+				return
+			}
 		}
 		write(w, 200, map[string]bool{"ok": true})
 	default:
@@ -715,25 +752,66 @@ func (s *Server) operation(w http.ResponseWriter, m RPCMeta, v any, fn func() (a
 	b, _ := json.Marshal(v)
 	sum := sha256.Sum256(b)
 	digest := hex.EncodeToString(sum[:])
+	path := filepath.Join(s.cfg.OpsDir, filepath.Base(m.OperationID)+".json")
+	s.opMu.Lock()
+	if flight := s.inFlight[path]; flight != nil {
+		s.opMu.Unlock()
+		if flight.digest != digest {
+			fail(w, 409, core.ErrOperationReuse)
+			return
+		}
+		<-flight.done
+		writeOp(w, flight.record)
+		return
+	}
 	if err := os.MkdirAll(s.cfg.OpsDir, 0700); err != nil {
+		s.opMu.Unlock()
 		fail(w, 500, err)
 		return
 	}
-	path := filepath.Join(s.cfg.OpsDir, filepath.Base(m.OperationID)+".json")
 	if raw, err := os.ReadFile(path); err == nil {
 		var old opRecord
-		if json.Unmarshal(raw, &old) == nil {
+		if err := json.Unmarshal(raw, &old); err != nil {
+			s.opMu.Unlock()
+			fail(w, 500, err)
+			return
+		}
+		info, statErr := os.Stat(path)
+		if statErr != nil {
+			s.opMu.Unlock()
+			fail(w, 500, statErr)
+			return
+		}
+		if !s.markerExpired(old.CompletedAt, info.ModTime(), time.Now()) {
+			s.opMu.Unlock()
 			if old.Digest != digest {
 				fail(w, 409, core.ErrOperationReuse)
 				return
 			}
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(old.Status)
-			_, _ = w.Write(old.Body)
+			writeOp(w, old)
 			return
 		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		s.opMu.Unlock()
+		fail(w, 500, err)
+		return
 	}
+	record := opRecord{markerMeta: operationMeta(m, v), Digest: digest}
+	flight := &opFlight{digest: digest, record: record, done: make(chan struct{})}
+	s.inFlight[path] = flight
+	s.opMu.Unlock()
+	defer func() {
+		s.opMu.Lock()
+		flight.record = record
+		delete(s.inFlight, path)
+		close(flight.done)
+		s.opMu.Unlock()
+	}()
+	// A crash after fn's side effect and before writeDurable can repeat the side
+	// effect on retry. Markers cache successful responses within OpsRetention.
+	// Runtime side effects and marker writes have separate commit points.
 	result, err := fn()
+	record.Status = 200
 	if err != nil {
 		status := 500
 		if errors.Is(err, core.ErrEpochStale) || errors.Is(err, core.ErrWorkerStale) || errors.Is(err, core.ErrAmbiguousHalt) || errors.Is(err, core.ErrFingerprintMismatch) {
@@ -743,39 +821,60 @@ func (s *Server) operation(w http.ResponseWriter, m RPCMeta, v any, fn func() (a
 		} else if errors.Is(err, os.ErrNotExist) {
 			status = 404
 		}
-		fail(w, status, err)
+		record.Status = status
+		record.Body, _ = json.Marshal(map[string]string{"error": err.Error()})
+		writeOp(w, record)
 		return
 	}
-	body, _ := json.Marshal(result)
-	record, _ := json.Marshal(opRecord{Digest: digest, Status: 200, Body: body})
-	err = writeDurable(path, record)
+	record.Body, _ = json.Marshal(result)
+	record.CompletedAt = time.Now()
+	data, _ := json.Marshal(record)
+	err = writeDurable(path, data)
 	if err != nil {
-		fail(w, 500, err)
+		record.Status = 500
+		record.Body, _ = json.Marshal(map[string]string{"error": err.Error()})
+		writeOp(w, record)
 		return
 	}
+	writeOp(w, record)
+}
+
+func writeOp(w http.ResponseWriter, record opRecord) {
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, _ = w.Write(body)
+	w.WriteHeader(record.Status)
+	_, _ = w.Write(record.Body)
+}
+
+func (s *Server) workerRow() (store.WorkerRow, error) {
+	inc, err := core.ParseUUID(s.cfg.Incarnation)
+	if err != nil {
+		return store.WorkerRow{}, fmt.Errorf("invalid worker incarnation UUID: %w", err)
+	}
+	return store.WorkerRow{
+		WorkerID:           s.cfg.WorkerID,
+		Endpoint:           s.cfg.Endpoint,
+		Incarnation:        inc,
+		RuntimeFingerprint: s.cfg.RuntimeFingerprint,
+		State:              "READY",
+		Capabilities:       json.RawMessage(`{}`),
+		LeaseExpiresAt:     time.Now().Add(15 * time.Second),
+	}, nil
+}
+
+func (s *Server) heartbeat(ctx context.Context) error {
+	row, err := s.workerRow()
+	if err != nil {
+		return err
+	}
+	return s.cfg.Store.UpsertWorker(ctx, row)
 }
 
 func (s *Server) RunHeartbeat(ctx context.Context) error {
 	if s.cfg.Store == nil {
 		return nil
 	}
-	inc, err := core.ParseUUID(s.cfg.Incarnation)
-	if err != nil {
-		return fmt.Errorf("invalid worker incarnation UUID: %w", err)
-	}
 	beat := func() {
-		err := s.cfg.Store.UpsertWorker(ctx, store.WorkerRow{
-			WorkerID:           s.cfg.WorkerID,
-			Endpoint:           s.cfg.Endpoint,
-			Incarnation:        inc,
-			RuntimeFingerprint: s.cfg.RuntimeFingerprint,
-			State:              "READY",
-			Capabilities:       json.RawMessage(`{}`),
-			LeaseExpiresAt:     time.Now().Add(15 * time.Second),
-		})
+		err := s.heartbeat(ctx)
 		if err != nil && ctx.Err() == nil {
 			slog.Error("worker heartbeat failed", "worker", s.cfg.WorkerID, "error", err)
 		}

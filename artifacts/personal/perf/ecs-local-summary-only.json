@@ -1,0 +1,88 @@
+{
+  "verification_status": "UNVERIFIED_SUMMARY_ONLY",
+  "raw_records_available": false,
+  "source": "Extracted from the pre-review summary.json. Its top-level timestamps belong to the remote run and do not establish this local run timeline.",
+  "reported_summary": {
+    "mode": "ecs_local_gc_5s",
+    "passed": 20,
+    "total": 20,
+    "errors": [],
+    "snapshots": {
+      "start": {
+        "label": "soak_start",
+        "btrfs_used_mb": 194,
+        "btrfs_avail_mb": 40265,
+        "workspaces": 0,
+        "checkpoints": 0,
+        "repositories": 0,
+        "operations": 105,
+        "runsc_containers": 0,
+        "worker_rss_kb": 22020,
+        "control_rss_kb": 22104,
+        "pg_conns": 6
+      },
+      "mid_10": {
+        "label": "soak_mid_10",
+        "btrfs_used_mb": 195,
+        "btrfs_avail_mb": 40265,
+        "workspaces": 0,
+        "checkpoints": 0,
+        "repositories": 0,
+        "operations": 145,
+        "runsc_containers": 0,
+        "worker_rss_kb": 22036,
+        "control_rss_kb": 22616,
+        "pg_conns": 5
+      },
+      "end_20": {
+        "label": "soak_end_20",
+        "btrfs_used_mb": 194,
+        "btrfs_avail_mb": 40265,
+        "workspaces": 0,
+        "checkpoints": 0,
+        "repositories": 0,
+        "operations": 185,
+        "runsc_containers": 0,
+        "worker_rss_kb": 22568,
+        "control_rss_kb": 22716,
+        "pg_conns": 5
+      }
+    },
+    "create_repo_ms": {
+      "n": 20,
+      "p50_ms": 216.8,
+      "p95_ms": 227.6,
+      "max_ms": 227.6
+    },
+    "exec_ms": {
+      "n": 20,
+      "p50_ms": 877.4,
+      "p95_ms": 910.5,
+      "max_ms": 912.6
+    },
+    "suspend_ms": {
+      "n": 20,
+      "p50_ms": 241.3,
+      "p95_ms": 251.3,
+      "max_ms": 254.9
+    },
+    "resume_ms": {
+      "n": 20,
+      "p50_ms": 188.9,
+      "p95_ms": 207.8,
+      "max_ms": 214.5
+    },
+    "diff_ms": {
+      "n": 20,
+      "p50_ms": 27.4,
+      "p95_ms": 29.7,
+      "max_ms": 63.9
+    },
+    "destroy_ms": {
+      "n": 20,
+      "p50_ms": 3149.3,
+      "p95_ms": 4148.9,
+      "max_ms": 5149.8
+    }
+  }
+}

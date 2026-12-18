@@ -3,6 +3,7 @@
 package worker
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -424,8 +425,9 @@ func (d *RunscDriver) Exec(ctx context.Context, h core.SandboxHandle, req core.E
 		env = []string{"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "HOME=/home/aegis"}
 	}
 	args := req.Argv
+	timeoutMarker := "\nAEGIS_TIMEOUT_" + core.NewActorUID().String() + "\n"
 	if req.TimeoutMs > 0 {
-		args = append([]string{"python3", "-c", guestTimeout, strconv.Itoa(req.TimeoutMs)}, args...)
+		args = append([]string{"python3", "-c", guestTimeout, strconv.Itoa(req.TimeoutMs), timeoutMarker}, args...)
 	}
 	process := map[string]any{"args": args, "env": env, "cwd": req.Workdir, "user": map[string]int{"uid": d.cfg.UDSUID, "gid": d.cfg.UDSGID}, "noNewPrivileges": true}
 	b, err := json.Marshal(process)
@@ -450,7 +452,8 @@ func (d *RunscDriver) Exec(ctx context.Context, h core.SandboxHandle, req core.E
 	out.limit, stderr.limit = req.MaxOutput, req.MaxOutput
 	cmd.Stdout, cmd.Stderr = &out, &stderr
 	err = cmd.Run()
-	result := core.ExecResult{Stdout: out.Bytes(), Stderr: stderr.Bytes(), DurationMs: time.Since(start).Milliseconds(), Truncated: out.truncated || stderr.truncated}
+	timedOut := req.TimeoutMs > 0 && bytes.HasSuffix(stderr.tail, []byte(timeoutMarker))
+	result := core.ExecResult{Stdout: out.Bytes(), Stderr: bytes.TrimSuffix(stderr.Bytes(), []byte(timeoutMarker)), DurationMs: time.Since(start).Milliseconds(), Truncated: out.truncated || stderr.truncated}
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		result.TimedOut = true
 		result.ExitCode = 124
@@ -462,7 +465,7 @@ func (d *RunscDriver) Exec(ctx context.Context, h core.SandboxHandle, req core.E
 	var ee *exec.ExitError
 	if errors.As(err, &ee) {
 		result.ExitCode = ee.ExitCode()
-		result.TimedOut = req.TimeoutMs > 0 && result.ExitCode == 124
+		result.TimedOut = timedOut && result.ExitCode == 124
 		return result, nil
 	}
 	return result, err
@@ -470,12 +473,17 @@ func (d *RunscDriver) Exec(ctx context.Context, h core.SandboxHandle, req core.E
 
 type cappedBuffer struct {
 	b         []byte
+	tail      []byte
 	limit     int
 	truncated bool
 }
 
 func (b *cappedBuffer) Write(p []byte) (int, error) {
 	n := len(p)
+	b.tail = append(b.tail, p...)
+	if len(b.tail) > 128 {
+		b.tail = append([]byte(nil), b.tail[len(b.tail)-128:]...)
+	}
 	if len(b.b) < b.limit {
 		kept := min(len(p), b.limit-len(b.b))
 		b.b = append(b.b, p[:kept]...)
@@ -490,7 +498,8 @@ func (b *cappedBuffer) Bytes() []byte { return b.b }
 const guestTimeout = `import os,signal,subprocess,sys
 import time
 limit=int(sys.argv[1])/1000
-proc=subprocess.Popen(sys.argv[2:],start_new_session=True)
+marker=sys.argv[2]
+proc=subprocess.Popen(sys.argv[3:],start_new_session=True)
 try:
  code=proc.wait(timeout=limit)
 except subprocess.TimeoutExpired:
@@ -505,6 +514,8 @@ except subprocess.TimeoutExpired:
  try: os.killpg(proc.pid,signal.SIGKILL)
  except ProcessLookupError: pass
  proc.wait()
+ sys.stderr.write(marker)
+ sys.stderr.flush()
  sys.exit(124)
 sys.exit(code)`
 

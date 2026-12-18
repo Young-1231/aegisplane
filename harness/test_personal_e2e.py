@@ -26,6 +26,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from aegis_client import AegisClient
+from run_personal_soak import capture, source_provenance, deployment_provenance
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,9 +34,13 @@ ACTOR_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 
 
 class Evidence:
-    def __init__(self, directory: Path):
+    def __init__(self, directory: Path, binary: str | None = None):
+        self.provenance = source_provenance(binary)
+        self.deployment: dict[str, Any] = {}
+        self.sessions: set[str] = set()
         self.directory = directory.resolve()
         self.directory.mkdir(parents=True, exist_ok=True)
+        require(not any(self.directory.iterdir()), "evidence directory must be empty to preserve earlier runs")
         self.events = (self.directory / "events.jsonl").open("w", encoding="utf-8")
         self.sequence = 0
         self.lock = threading.Lock()
@@ -52,7 +57,10 @@ class Evidence:
             stem = f"command-{self.sequence:03d}"
         self.event({"type": "command", "argv": argv, "cwd": str(cwd), "timeout_seconds": timeout})
         started = time.monotonic()
-        result = subprocess.run(argv, cwd=cwd, text=True, capture_output=True, timeout=timeout)
+        captured = capture(argv, cwd=cwd, timeout=timeout)
+        result = subprocess.CompletedProcess(argv, captured["returncode"] if captured["returncode"] is not None else 124, captured["stdout"], captured["stderr"])
+        if "error" in captured:
+            self.event({"type": "command_error", "argv": argv, "error": captured["error"]})
         stdout = self.directory / f"{stem}.stdout.txt"
         stderr = self.directory / f"{stem}.stderr.txt"
         stdout.write_text(result.stdout, encoding="utf-8")
@@ -69,16 +77,13 @@ class Evidence:
 
     def finish(self, status: int, error: str = "") -> None:
         self.events.close()
-        try:
-            commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, check=True, text=True, capture_output=True).stdout.strip()
-        except (OSError, subprocess.CalledProcessError):
-            commit = "unknown"
         metadata = {
             "status": status,
             "error": error,
-            "git_commit": commit,
+            **self.provenance,
+            "deployment": self.deployment,
             "python": sys.version,
-            "model": os.environ.get("AEGIS_MODEL", "Qwen/Qwen2.5-Coder-7B-Instruct"),
+            "model": os.environ.get("AEGIS_MODEL", "Qwen/Qwen3.5-9B"),
             "model_revision": os.environ.get("AEGIS_MODEL_REVISION", "not-recorded"),
             "finished_at_utc": datetime.now(timezone.utc).isoformat(),
         }
@@ -109,7 +114,14 @@ def aegis_bin(args: argparse.Namespace) -> str:
 
 
 def cli(evidence: Evidence, binary: str, *args: str, timeout: float = 180) -> subprocess.CompletedProcess[str]:
-    return evidence.command([binary, *args], timeout=timeout)
+    result = evidence.command([binary, *args], timeout=timeout)
+    # The CLI preserves failed agent sessions. Track reported IDs for final cleanup.
+    for actor in re.findall(r"session ([0-9a-f-]{36})", result.stdout + "\n" + result.stderr):
+        if ACTOR_RE.fullmatch(actor):
+            evidence.sessions.add(actor)
+    if len(args) >= 3 and args[:2] == ("session", "destroy") and result.returncode == 0:
+        evidence.sessions.discard(args[2])
+    return result
 
 
 def create_session(evidence: Evidence, binary: str, repo: Path) -> tuple[str, dict[str, Any]]:
@@ -118,6 +130,7 @@ def create_session(evidence: Evidence, binary: str, repo: Path) -> tuple[str, di
     response = json.loads(result.stdout)
     actor = response["actor"]["actor_uid"]
     require(bool(ACTOR_RE.fullmatch(actor)), "Control returned an invalid actor UID")
+    evidence.sessions.add(actor)
     return actor, response
 
 
@@ -325,7 +338,7 @@ def agent_acceptance(evidence: Evidence, args: argparse.Namespace) -> None:
             require(deleted.returncode == 0, f"{name}: could not clean pretest session")
 
             result = cli(evidence, binary, "run", "--repo", str(repo), "--task", prompt, "--verify", verify, "--model", args.model, timeout=660)
-            require(result.returncode == 0, f"{name}: model run or independent verification failed: {result.stderr.strip()}")
+            require(result.returncode == 0, f"{name}: model run or guest verification failed: {result.stderr.strip()}")
             output_match = re.search(r"^artifacts (.+)$", result.stdout, re.MULTILINE)
             require(output_match is not None, f"{name}: CLI did not report its artifact directory")
             output_dir = Path(output_match.group(1).strip())
@@ -512,6 +525,9 @@ def http_request(evidence: Evidence, url: str, payload: dict[str, Any] | None = 
             result = (response.status, dict(response.headers), response.read())
     except urllib.error.HTTPError as exc:
         result = (exc.code, dict(exc.headers), exc.read())
+    except (OSError, urllib.error.URLError) as exc:
+        evidence.event({"type": "http_error", "url": url, "error": str(exc)})
+        raise
     evidence.event({"type": "http", "url": url, "status": result[0], "headers": result[1], "body": result[2].decode("utf-8", "replace"), "duration_seconds": round(time.monotonic() - started, 3)})
     return result
 
@@ -541,59 +557,84 @@ def gpu_outage(evidence: Evidence, args: argparse.Namespace) -> None:
                 "max_tokens": 8192,
             }
             started.set()
-            inference["result"] = http_request(evidence, client.router_url + "/v1/chat/completions", payload, timeout=180)
+            try:
+                inference["result"] = http_request(evidence, client.router_url + "/v1/chat/completions", payload, timeout=180)
+            except Exception as exc:
+                inference["error"] = str(exc)
+                evidence.event({"type": "inflight_inference_error", "error": str(exc)})
 
         thread = threading.Thread(target=request_ongoing, daemon=True)
         thread.start()
         require(started.wait(2), "inference request did not start")
         time.sleep(.5)
-        stopped = evidence.command(["ssh", "-T", args.gpu_ssh, "supervisorctl", "-c", "/workspace/aegisplane/deploy/personal/supervisord.conf", "stop", "tunnel", "vllm"], timeout=30)
-        require(stopped.returncode == 0, f"could not stop GPU services: {stopped.stderr.strip()}")
-        thread.join(10)
-        require(not thread.is_alive(), "in-flight inference did not fail within 10 seconds")
-        code, headers, body = inference.get("result", (0, {}, b""))
-        require(code == 503 and b"backend_unavailable" in body, f"in-flight request did not fail as backend unavailable: {code}")
+        try:
+            stopped = evidence.command(["ssh", "-T", args.gpu_ssh, "supervisorctl", "-c", "/workspace/aegisplane/deploy/personal/supervisord.conf", "stop", "tunnel", "vllm"], timeout=30)
+            require(stopped.returncode == 0, f"could not stop GPU services: {stopped.stderr.strip()}")
+            thread.join(10)
+            require(not thread.is_alive(), "in-flight inference did not fail within 10 seconds")
+            code, headers, body = inference.get("result", (0, {}, b""))
+            require(code == 503 and b"backend_unavailable" in body, f"in-flight request did not fail as backend unavailable: {code}")
 
-        unavailable, headers, body = http_request(evidence, client.router_url + "/v1/chat/completions", {"model": args.model, "messages": [{"role": "user", "content": "health check"}], "stream": False, "n": 1})
-        require(unavailable == 503 and headers.get("Retry-After"), "new inference during outage lacked 503 and Retry-After")
-        for operation in (
-            ["session", "list", "--json"],
-            ["session", "status", actor, "--json"],
-            ["session", "exec", actor, "--", "python3", "-c", "print('control alive')"],
-            ["session", "suspend", actor],
-            ["session", "resume", actor],
-            ["session", "diff", actor],
-        ):
-            result = cli(evidence, binary, *operation, timeout=180)
-            require(result.returncode == 0, f"Control session operation failed during GPU outage: {operation[1]}")
+            unavailable, headers, body = http_request(evidence, client.router_url + "/v1/chat/completions", {"model": args.model, "messages": [{"role": "user", "content": "health check"}], "stream": False, "n": 1})
+            require(unavailable == 503 and headers.get("Retry-After"), "new inference during outage lacked 503 and Retry-After")
+            for operation in (
+                ["session", "list", "--json"],
+                ["session", "status", actor, "--json"],
+                ["session", "exec", actor, "--", "python3", "-c", "print('control alive')"],
+                ["session", "suspend", actor],
+                ["session", "resume", actor],
+                ["session", "diff", actor],
+            ):
+                result = cli(evidence, binary, *operation, timeout=180)
+                require(result.returncode == 0, f"Control session operation failed during GPU outage: {operation[1]}")
+        finally:
+            original_error = sys.exc_info()[0] is not None
+            try:
+                restore_gpu_services(evidence, args, client)
+            except Exception as exc:
+                evidence.event({"type": "gpu_recovery", "ok": False, "error": str(exc)})
+                if not original_error:
+                    raise
+            finally:
+                thread.join(190)
+        probe = exec_session(evidence, binary, actor, ["python3", "-c", "print(open('/workspace/repo/outage.txt').read())"])
+        require(probe.returncode == 0 and "preserved" in probe.stdout, "same session did not continue after GPU recovery")
 
-        started_services = evidence.command(["ssh", "-T", args.gpu_ssh, "supervisorctl", "-c", "/workspace/aegisplane/deploy/personal/supervisord.conf", "start", "vllm", "tunnel"], timeout=30)
-        require(started_services.returncode == 0, f"could not restart GPU services: {started_services.stderr.strip()}")
-        pod_health_start = time.monotonic()
-        health_deadline = pod_health_start + 180
-        while time.monotonic() < health_deadline:
-            health = evidence.command(["ssh", "-T", args.gpu_ssh, "curl", "-fsS", "http://127.0.0.1:8000/health"], timeout=10)
-            if health.returncode == 0:
-                break
-            time.sleep(1)
-        else:
-            raise RuntimeError("vLLM did not become healthy within 180 seconds")
-        health_time = time.monotonic()
-        recovered = False
-        recovery_deadline = health_time + 10
-        while time.monotonic() < recovery_deadline:
+
+def restore_gpu_services(evidence: Evidence, args: argparse.Namespace, client: AegisClient) -> None:
+    # Attempt both programs even if starting the first fails or it is already running.
+    for program in ("vllm", "tunnel"):
+        try:
+            result = evidence.command(["ssh", "-T", args.gpu_ssh, "supervisorctl", "-c", "/workspace/aegisplane/deploy/personal/supervisord.conf", "start", program], timeout=90)
+            evidence.event({"type": "gpu_service_start", "program": program, "returncode": result.returncode})
+        except Exception as exc:
+            evidence.event({"type": "gpu_service_start", "program": program, "error": str(exc)})
+    pod_health_start = time.monotonic()
+    health_deadline = pod_health_start + 180
+    while time.monotonic() < health_deadline:
+        health = evidence.command(["ssh", "-T", args.gpu_ssh, "curl", "-fsS", "http://127.0.0.1:8000/health"], timeout=10)
+        if health.returncode == 0:
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError("vLLM did not become healthy within 180 seconds")
+    health_time = time.monotonic()
+    recovered = False
+    recovery_deadline = health_time + 10
+    while time.monotonic() < recovery_deadline:
+        try:
             ready, _, _ = http_request(evidence, client.router_url + "/readyz", timeout=5)
             if ready == 200:
                 response, _, _ = http_request(evidence, client.router_url + "/v1/chat/completions", {"model": args.model, "messages": [{"role": "user", "content": "Reply with the word ready."}], "stream": False, "n": 1, "max_tokens": 8}, timeout=10)
                 if response == 200:
                     recovered = True
                     break
-            time.sleep(.5)
-        require(recovered, "Router did not recover within 10 seconds of vLLM health returning")
-        evidence.event({"type": "router_recovery", "seconds_after_vllm_health": round(time.monotonic() - health_time, 3)})
-        probe = exec_session(evidence, binary, actor, ["python3", "-c", "print(open('/workspace/repo/outage.txt').read())"])
-        require(probe.returncode == 0 and "preserved" in probe.stdout, "same session did not continue after GPU recovery")
-        cli(evidence, binary, "session", "destroy", actor, "--wait", timeout=150)
+        except (OSError, urllib.error.URLError) as exc:
+            evidence.event({"type": "router_recovery_probe", "error": str(exc)})
+        time.sleep(.5)
+    require(recovered, "Router did not recover within 10 seconds of vLLM health returning")
+    evidence.event({"type": "router_recovery", "seconds_after_vllm_health": round(time.monotonic() - health_time, 3)})
+    evidence.event({"type": "gpu_recovery", "ok": True})
 
 
 def main() -> int:
@@ -603,27 +644,38 @@ def main() -> int:
         sub = subparsers.add_parser(name)
         sub.add_argument("--evidence-dir", type=Path, required=True)
         sub.add_argument("--aegis", help="aegis binary, defaults to AEGIS_BIN or PATH")
-        if name in ("lifecycle", "repo-safety"):
-            sub.add_argument("--ecs-ssh", required=True, help="SSH alias for the ECS Worker/Control host")
+        sub.add_argument("--ecs-ssh", default="aegis-ecs", help="SSH alias for ECS provenance and checks")
+        sub.add_argument("--gpu-ssh", default="gpu-pod", help="SSH alias for GPU provenance and outage injection")
         if name == "lifecycle":
             sub.add_argument("--control-restart-command", required=True, help="remote argv, for example 'sudo supervisorctl restart aegis-control'")
         if name == "agent":
             sub.add_argument("--model", default="aegis-coder")
         if name == "gpu-outage":
-            sub.add_argument("--gpu-ssh", required=True, help="SSH alias for the GPU Pod")
             sub.add_argument("--model", default="aegis-coder")
     args = parser.parse_args()
-    evidence = Evidence(args.evidence_dir)
+    binary = aegis_bin(args)
+    evidence = Evidence(args.evidence_dir, binary)
     scenarios = {"lifecycle": lifecycle, "agent": agent_acceptance, "repo-safety": repo_safety, "gpu-outage": gpu_outage}
+    error = ""
     try:
+        evidence.deployment = deployment_provenance(args.ecs_ssh, args.gpu_ssh)
+        evidence.event({"type": "deployment_provenance", "observed": evidence.deployment})
         scenarios[args.scenario](evidence, args)
-    except Exception as exc:
-        evidence.finish(1, str(exc))
-        print(f"FAIL: {exc}", file=sys.stderr)
-        return 1
-    evidence.finish(0)
-    print(f"PASS: {args.scenario} evidence written to {evidence.directory}")
-    return 0
+    except (Exception, KeyboardInterrupt) as exc:
+        error = f"{type(exc).__name__}: {exc}"
+        evidence.event({"type": "failure", "error": error})
+    finally:
+        for actor in sorted(evidence.sessions):
+            try:
+                result = cli(evidence, binary, "session", "destroy", actor, "--wait", timeout=180)
+                require(result.returncode == 0, result.stderr.strip())
+                evidence.event({"type": "session_cleanup", "actor_uid": actor, "ok": True})
+            except Exception as exc:
+                evidence.event({"type": "session_cleanup", "actor_uid": actor, "ok": False, "error": str(exc)})
+                error += f" | cleanup {actor}: {exc}"
+        evidence.finish(1 if error else 0, error)
+    print(f"{'FAIL' if error else 'PASS'} {args.scenario} evidence written to {evidence.directory}" + (f" {error}" if error else ""))
+    return 1 if error else 0
 
 
 if __name__ == "__main__":

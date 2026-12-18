@@ -1,286 +1,487 @@
 {
-  "started_utc": "2026-12-18T11:14:29.953602+00:00",
-  "bench1_concurrency": {
-    "c1": {
-      "concurrency": 1,
-      "passed": 1,
+  "scope": "Remote client through localhost:18080/18082 forwarding. This file describes raw.jsonl only.",
+  "raw_sha256": "877da7e0e8b2f83b61f8ba8e90e9b21a9ba5c1ae5c3c30032c9ab35ae1cb5f3f",
+  "raw_record_count": 49,
+  "first_record_utc": "2026-12-18T11:14:50.072401+00:00",
+  "last_record_utc": "2026-12-18T11:19:10.940188+00:00",
+  "concurrency": {
+    "1": {
       "total": 1,
-      "wall_ms": 20036.8,
+      "passed": 1,
       "errors": [],
-      "create_repo_ms": {
-        "n": 1,
-        "p50_ms": 1067.0,
-        "p95_ms": 1067.0,
-        "max_ms": 1067.0
-      },
-      "exec_ms": {
-        "n": 1,
-        "p50_ms": 1337.2,
-        "p95_ms": 1337.2,
-        "max_ms": 1337.2
-      },
-      "suspend_ms": {
-        "n": 1,
-        "p50_ms": 833.1,
-        "p95_ms": 833.1,
-        "max_ms": 833.1
-      },
-      "resume_ms": {
-        "n": 1,
-        "p50_ms": 806.8,
-        "p95_ms": 806.8,
-        "max_ms": 806.8
-      },
-      "diff_ms": {
-        "n": 1,
-        "p50_ms": 722.6,
-        "p95_ms": 722.6,
-        "max_ms": 722.6
-      },
-      "destroy_ms": {
-        "n": 1,
-        "p50_ms": 15264.2,
-        "p95_ms": 15264.2,
-        "max_ms": 15264.2
-      }
-    },
-    "c4": {
-      "concurrency": 4,
-      "passed": 4,
-      "total": 4,
-      "wall_ms": 59700.3,
-      "errors": [],
-      "create_repo_ms": {
-        "n": 4,
-        "p50_ms": 1259.7,
-        "p95_ms": 1266.8,
-        "max_ms": 1266.8
-      },
-      "exec_ms": {
-        "n": 4,
-        "p50_ms": 1813.8,
-        "p95_ms": 1847.8,
-        "max_ms": 1847.8
-      },
-      "suspend_ms": {
-        "n": 4,
-        "p50_ms": 860.0,
-        "p95_ms": 871.4,
-        "max_ms": 871.4
-      },
-      "resume_ms": {
-        "n": 4,
-        "p50_ms": 871.8,
-        "p95_ms": 878.6,
-        "max_ms": 878.6
-      },
-      "diff_ms": {
-        "n": 4,
-        "p50_ms": 608.0,
-        "p95_ms": 608.1,
-        "max_ms": 608.1
-      },
-      "destroy_ms": {
-        "n": 4,
-        "p50_ms": 54316.4,
-        "p95_ms": 54327.4,
-        "max_ms": 54327.4
-      }
-    },
-    "c6": {
-      "concurrency": 6,
-      "passed": 6,
-      "total": 6,
-      "wall_ms": 60455.5,
-      "errors": [],
-      "create_repo_ms": {
-        "n": 6,
-        "p50_ms": 1519.6,
-        "p95_ms": 1530.6,
-        "max_ms": 1530.6
-      },
-      "exec_ms": {
-        "n": 6,
-        "p50_ms": 2547.0,
-        "p95_ms": 2954.9,
-        "max_ms": 2954.9
-      },
-      "suspend_ms": {
-        "n": 6,
-        "p50_ms": 1010.0,
-        "p95_ms": 1239.9,
-        "max_ms": 1239.9
-      },
-      "resume_ms": {
-        "n": 6,
-        "p50_ms": 977.5,
-        "p95_ms": 1015.8,
-        "max_ms": 1015.8
-      },
-      "diff_ms": {
-        "n": 6,
-        "p50_ms": 620.3,
-        "p95_ms": 887.1,
-        "max_ms": 887.1
-      },
-      "destroy_ms": {
-        "n": 6,
-        "p50_ms": 53317.8,
-        "p95_ms": 54277.3,
-        "max_ms": 54277.3
-      }
-    }
-  },
-  "ecs_after_bench1": {
-    "btrfs_used_mb": 195,
-    "btrfs_avail_mb": 40265,
-    "workspaces": 0,
-    "checkpoints": 0,
-    "repositories": 0,
-    "operations": 97,
-    "runsc_containers": 0,
-    "worker_rss_kb": 22316,
-    "control_rss_kb": 23976,
-    "pg_conns": 7,
-    "label": "after_bench1"
-  },
-  "bench2_inference": {
-    "ecs_to_4090_tunnel_rtt_ms": {
-      "n": 10,
-      "p50_ms": 241.0,
-      "p95_ms": 320.0,
-      "max_ms": 320.0
-    },
-    "turn1_cold": {
-      "turn": 1,
-      "status": 200,
-      "latency_ms": 1562.5,
-      "prompt_tokens": 4482,
-      "completion_tokens": 16
-    },
-    "turns2_to_10_cached_latency_ms": {
-      "n": 9,
-      "p50_ms": 1193.4,
-      "p95_ms": 1747.9,
-      "max_ms": 1747.9
-    },
-    "turns2_to_10_prompt_tokens_range": [
-      4526,
-      4887
-    ],
-    "burst_4way": {
-      "admitted_200": 1,
-      "rejected_503_retry_after": 3,
-      "results": [
-        {
-          "idx": 0,
-          "status": 503,
-          "retry_after": "1",
-          "latency_ms": 706.7
+      "successful_sample_timings_ms": {
+        "create_repo_ms": {
+          "n": 1,
+          "median": 1067.0,
+          "min": 1067.0,
+          "max": 1067.0
         },
-        {
-          "idx": 1,
-          "status": 200,
-          "retry_after": "",
-          "latency_ms": 2293.5
+        "exec_ms": {
+          "n": 1,
+          "median": 1337.2,
+          "min": 1337.2,
+          "max": 1337.2
         },
-        {
-          "idx": 2,
-          "status": 503,
-          "retry_after": "1",
-          "latency_ms": 707.1
+        "suspend_ms": {
+          "n": 1,
+          "median": 833.1,
+          "min": 833.1,
+          "max": 833.1
         },
-        {
-          "idx": 3,
-          "status": 503,
-          "retry_after": "1",
-          "latency_ms": 706.9
+        "resume_ms": {
+          "n": 1,
+          "median": 806.8,
+          "min": 806.8,
+          "max": 806.8
+        },
+        "diff_ms": {
+          "n": 1,
+          "median": 722.6,
+          "min": 722.6,
+          "max": 722.6
+        },
+        "destroy_ms": {
+          "n": 1,
+          "median": 15264.2,
+          "min": 15264.2,
+          "max": 15264.2
         }
+      },
+      "raw_lines": [
+        1
+      ]
+    },
+    "4": {
+      "total": 4,
+      "passed": 4,
+      "errors": [],
+      "successful_sample_timings_ms": {
+        "create_repo_ms": {
+          "n": 4,
+          "median": 1244.95,
+          "min": 1226.1,
+          "max": 1266.8
+        },
+        "exec_ms": {
+          "n": 4,
+          "median": 1811.1999999999998,
+          "min": 1786.1,
+          "max": 1847.8
+        },
+        "suspend_ms": {
+          "n": 4,
+          "median": 854.95,
+          "min": 845.4,
+          "max": 871.4
+        },
+        "resume_ms": {
+          "n": 4,
+          "median": 861.0,
+          "min": 849.5,
+          "max": 878.6
+        },
+        "diff_ms": {
+          "n": 4,
+          "median": 607.85,
+          "min": 590.9,
+          "max": 608.1
+        },
+        "destroy_ms": {
+          "n": 4,
+          "median": 54299.600000000006,
+          "min": 54272.4,
+          "max": 54327.4
+        }
+      },
+      "raw_lines": [
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "6": {
+      "total": 6,
+      "passed": 6,
+      "errors": [],
+      "successful_sample_timings_ms": {
+        "create_repo_ms": {
+          "n": 6,
+          "median": 1523.8,
+          "min": 1358.6,
+          "max": 1530.6
+        },
+        "exec_ms": {
+          "n": 6,
+          "median": 2595.6,
+          "min": 2229.8,
+          "max": 2954.9
+        },
+        "suspend_ms": {
+          "n": 6,
+          "median": 1061.0,
+          "min": 844.6,
+          "max": 1239.9
+        },
+        "resume_ms": {
+          "n": 6,
+          "median": 978.25,
+          "min": 839.3,
+          "max": 1015.8
+        },
+        "diff_ms": {
+          "n": 6,
+          "median": 623.8499999999999,
+          "min": 600.6,
+          "max": 887.1
+        },
+        "destroy_ms": {
+          "n": 6,
+          "median": 53334.8,
+          "min": 53260.6,
+          "max": 54277.3
+        }
+      },
+      "raw_lines": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
       ]
     }
   },
-  "bench3_soak_20cycles": {
-    "mode": "ecs_local_gc_5s",
-    "passed": 20,
+  "soak_remote_forward": {
     "total": 20,
-    "errors": [],
-    "snapshots": {
-      "start": {
-        "label": "soak_start",
-        "btrfs_used_mb": 194,
-        "btrfs_avail_mb": 40265,
-        "workspaces": 0,
-        "checkpoints": 0,
-        "repositories": 0,
-        "operations": 105,
-        "runsc_containers": 0,
-        "worker_rss_kb": 22020,
-        "control_rss_kb": 22104,
-        "pg_conns": 6
+    "passed": 1,
+    "errors": [
+      {
+        "raw_line": 29,
+        "error": "destroy: 2026/12/18 19:19:05 ERROR aegis error=\"Get \\\"http://127.0.0.1:18080/v1/actors/6c29e0cd-3ce4-4404-86e7-bcd03d2e08b1/cleanup\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
       },
-      "mid_10": {
-        "label": "soak_mid_10",
-        "btrfs_used_mb": 195,
-        "btrfs_avail_mb": 40265,
-        "workspaces": 0,
-        "checkpoints": 0,
-        "repositories": 0,
-        "operations": 145,
-        "runsc_containers": 0,
-        "worker_rss_kb": 22036,
-        "control_rss_kb": 22616,
-        "pg_conns": 5
+      {
+        "raw_line": 30,
+        "error": "create: 2026/12/18 19:19:05 ERROR aegis error=\"Post \\\"http://127.0.0.1:18080/v1/actors\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
       },
-      "end_20": {
-        "label": "soak_end_20",
-        "btrfs_used_mb": 194,
-        "btrfs_avail_mb": 40265,
-        "workspaces": 0,
-        "checkpoints": 0,
-        "repositories": 0,
-        "operations": 185,
-        "runsc_containers": 0,
-        "worker_rss_kb": 22568,
-        "control_rss_kb": 22716,
-        "pg_conns": 5
+      {
+        "raw_line": 31,
+        "error": "create: 2026/12/18 19:19:06 ERROR aegis error=\"Post \\\"http://127.0.0.1:18080/v1/actors\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
+      },
+      {
+        "raw_line": 32,
+        "error": "create: 2026/12/18 19:19:06 ERROR aegis error=\"Post \\\"http://127.0.0.1:18080/v1/actors\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
+      },
+      {
+        "raw_line": 33,
+        "error": "create: 2026/12/18 19:19:06 ERROR aegis error=\"Post \\\"http://127.0.0.1:18080/v1/actors\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
+      },
+      {
+        "raw_line": 34,
+        "error": "create: 2026/12/18 19:19:06 ERROR aegis error=\"Post \\\"http://127.0.0.1:18080/v1/actors\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
+      },
+      {
+        "raw_line": 35,
+        "error": "create: 2026/12/18 19:19:06 ERROR aegis error=\"Post \\\"http://127.0.0.1:18080/v1/actors\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
+      },
+      {
+        "raw_line": 36,
+        "error": "create: 2026/12/18 19:19:06 ERROR aegis error=\"Post \\\"http://127.0.0.1:18080/v1/actors\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
+      },
+      {
+        "raw_line": 37,
+        "error": "create: 2026/12/18 19:19:06 ERROR aegis error=\"Post \\\"http://127.0.0.1:18080/v1/actors\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
+      },
+      {
+        "raw_line": 39,
+        "error": "create: 2026/12/18 19:19:09 ERROR aegis error=\"Post \\\"http://127.0.0.1:18080/v1/actors\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
+      },
+      {
+        "raw_line": 40,
+        "error": "create: 2026/12/18 19:19:10 ERROR aegis error=\"Post \\\"http://127.0.0.1:18080/v1/actors\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
+      },
+      {
+        "raw_line": 41,
+        "error": "create: 2026/12/18 19:19:10 ERROR aegis error=\"Post \\\"http://127.0.0.1:18080/v1/actors\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
+      },
+      {
+        "raw_line": 42,
+        "error": "create: 2026/12/18 19:19:10 ERROR aegis error=\"Post \\\"http://127.0.0.1:18080/v1/actors\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
+      },
+      {
+        "raw_line": 43,
+        "error": "create: 2026/12/18 19:19:10 ERROR aegis error=\"Post \\\"http://127.0.0.1:18080/v1/actors\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
+      },
+      {
+        "raw_line": 44,
+        "error": "create: 2026/12/18 19:19:10 ERROR aegis error=\"Post \\\"http://127.0.0.1:18080/v1/actors\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
+      },
+      {
+        "raw_line": 45,
+        "error": "create: 2026/12/18 19:19:10 ERROR aegis error=\"Post \\\"http://127.0.0.1:18080/v1/actors\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
+      },
+      {
+        "raw_line": 46,
+        "error": "create: 2026/12/18 19:19:10 ERROR aegis error=\"Post \\\"http://127.0.0.1:18080/v1/actors\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
+      },
+      {
+        "raw_line": 47,
+        "error": "create: 2026/12/18 19:19:10 ERROR aegis error=\"Post \\\"http://127.0.0.1:18080/v1/actors\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
+      },
+      {
+        "raw_line": 48,
+        "error": "create: 2026/12/18 19:19:10 ERROR aegis error=\"Post \\\"http://127.0.0.1:18080/v1/actors\\\": dial tcp 127.0.0.1:18080: connect: connection refused\""
+      }
+    ],
+    "successful_sample_timings_ms": {
+      "create_repo_ms": {
+        "n": 1,
+        "median": 1067.0,
+        "min": 1067.0,
+        "max": 1067.0
+      },
+      "exec_ms": {
+        "n": 1,
+        "median": 1318.6,
+        "min": 1318.6,
+        "max": 1318.6
+      },
+      "suspend_ms": {
+        "n": 1,
+        "median": 833.9,
+        "min": 833.9,
+        "max": 833.9
+      },
+      "resume_ms": {
+        "n": 1,
+        "median": 800.0,
+        "min": 800.0,
+        "max": 800.0
+      },
+      "diff_ms": {
+        "n": 1,
+        "median": 770.5,
+        "min": 770.5,
+        "max": 770.5
+      },
+      "destroy_ms": {
+        "n": 1,
+        "median": 35317.0,
+        "min": 35317.0,
+        "max": 35317.0
       }
     },
-    "create_repo_ms": {
-      "n": 20,
-      "p50_ms": 216.8,
-      "p95_ms": 227.6,
-      "max_ms": 227.6
-    },
-    "exec_ms": {
-      "n": 20,
-      "p50_ms": 877.4,
-      "p95_ms": 910.5,
-      "max_ms": 912.6
-    },
-    "suspend_ms": {
-      "n": 20,
-      "p50_ms": 241.3,
-      "p95_ms": 251.3,
-      "max_ms": 254.9
-    },
-    "resume_ms": {
-      "n": 20,
-      "p50_ms": 188.9,
-      "p95_ms": 207.8,
-      "max_ms": 214.5
-    },
-    "diff_ms": {
-      "n": 20,
-      "p50_ms": 27.4,
-      "p95_ms": 29.7,
-      "max_ms": 63.9
-    },
-    "destroy_ms": {
-      "n": 20,
-      "p50_ms": 3149.3,
-      "p95_ms": 4148.9,
-      "max_ms": 5149.8
-    }
+    "raw_lines": [
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48
+    ]
   },
-  "finished_utc": "2026-12-18T11:19:10.953395+00:00"
+  "inference_turns": [
+    {
+      "completion_tokens": 16,
+      "latency_ms": 1562.5,
+      "prompt_tokens": 4482,
+      "status": 200,
+      "turn": 1,
+      "type": "bench2_turn",
+      "utc": "2026-12-18T11:16:55.836005+00:00"
+    },
+    {
+      "completion_tokens": 17,
+      "latency_ms": 1263.3,
+      "prompt_tokens": 4526,
+      "status": 200,
+      "turn": 2,
+      "type": "bench2_turn",
+      "utc": "2026-12-18T11:16:57.099640+00:00"
+    },
+    {
+      "completion_tokens": 17,
+      "latency_ms": 1193.4,
+      "prompt_tokens": 4571,
+      "status": 200,
+      "turn": 3,
+      "type": "bench2_turn",
+      "utc": "2026-12-18T11:16:58.293416+00:00"
+    },
+    {
+      "completion_tokens": 17,
+      "latency_ms": 1252.8,
+      "prompt_tokens": 4616,
+      "status": 200,
+      "turn": 4,
+      "type": "bench2_turn",
+      "utc": "2026-12-18T11:16:59.546577+00:00"
+    },
+    {
+      "completion_tokens": 17,
+      "latency_ms": 1153.1,
+      "prompt_tokens": 4661,
+      "status": 200,
+      "turn": 5,
+      "type": "bench2_turn",
+      "utc": "2026-12-18T11:17:00.700072+00:00"
+    },
+    {
+      "completion_tokens": 17,
+      "latency_ms": 1158.6,
+      "prompt_tokens": 4706,
+      "status": 200,
+      "turn": 6,
+      "type": "bench2_turn",
+      "utc": "2026-12-18T11:17:01.859006+00:00"
+    },
+    {
+      "completion_tokens": 17,
+      "latency_ms": 1196.1,
+      "prompt_tokens": 4751,
+      "status": 200,
+      "turn": 7,
+      "type": "bench2_turn",
+      "utc": "2026-12-18T11:17:03.055481+00:00"
+    },
+    {
+      "completion_tokens": 17,
+      "latency_ms": 1747.9,
+      "prompt_tokens": 4796,
+      "status": 200,
+      "turn": 8,
+      "type": "bench2_turn",
+      "utc": "2026-12-18T11:17:04.803673+00:00"
+    },
+    {
+      "completion_tokens": 17,
+      "latency_ms": 1171.4,
+      "prompt_tokens": 4841,
+      "status": 200,
+      "turn": 9,
+      "type": "bench2_turn",
+      "utc": "2026-12-18T11:17:05.975368+00:00"
+    },
+    {
+      "completion_tokens": 17,
+      "latency_ms": 1164.3,
+      "prompt_tokens": 4887,
+      "status": 200,
+      "turn": 10,
+      "type": "bench2_turn",
+      "utc": "2026-12-18T11:17:07.140126+00:00"
+    }
+  ],
+  "inference_limit": "Different prompt lengths and no cache counters or cache-disabled control. No prefix-cache speedup is established.",
+  "burst": [
+    {
+      "idx": 0,
+      "latency_ms": 706.7,
+      "retry_after": "1",
+      "status": 503,
+      "type": "bench2_burst",
+      "utc": "2026-12-18T11:17:09.434648+00:00"
+    },
+    {
+      "idx": 1,
+      "latency_ms": 2293.5,
+      "retry_after": "",
+      "status": 200,
+      "type": "bench2_burst",
+      "utc": "2026-12-18T11:17:09.434810+00:00"
+    },
+    {
+      "idx": 2,
+      "latency_ms": 707.1,
+      "retry_after": "1",
+      "status": 503,
+      "type": "bench2_burst",
+      "utc": "2026-12-18T11:17:09.434858+00:00"
+    },
+    {
+      "idx": 3,
+      "latency_ms": 706.9,
+      "retry_after": "1",
+      "status": 503,
+      "type": "bench2_burst",
+      "utc": "2026-12-18T11:17:09.434885+00:00"
+    }
+  ],
+  "telemetry": [
+    {
+      "btrfs_avail_mb": 40265,
+      "btrfs_used_mb": 195,
+      "checkpoints": 0,
+      "control_rss_kb": 23976,
+      "label": "after_bench1",
+      "operations": 97,
+      "pg_conns": 7,
+      "repositories": 0,
+      "runsc_containers": 0,
+      "type": "ecs_snapshot",
+      "utc": "2026-12-18T11:16:50.924375+00:00",
+      "worker_rss_kb": 22316,
+      "workspaces": 0
+    },
+    {
+      "btrfs_avail_mb": 40265,
+      "btrfs_used_mb": 195,
+      "checkpoints": 0,
+      "control_rss_kb": 23980,
+      "label": "soak_start",
+      "operations": 97,
+      "pg_conns": 7,
+      "repositories": 0,
+      "runsc_containers": 0,
+      "type": "ecs_snapshot",
+      "utc": "2026-12-18T11:17:10.150777+00:00",
+      "worker_rss_kb": 22320,
+      "workspaces": 0
+    },
+    {
+      "btrfs_avail_mb": 40265,
+      "btrfs_used_mb": 194,
+      "checkpoints": 0,
+      "control_rss_kb": 23808,
+      "label": "soak_mid_10",
+      "operations": 105,
+      "pg_conns": 7,
+      "repositories": 0,
+      "runsc_containers": 0,
+      "type": "ecs_snapshot",
+      "utc": "2026-12-18T11:19:09.952391+00:00",
+      "worker_rss_kb": 22484,
+      "workspaces": 0
+    },
+    {
+      "btrfs_avail_mb": 40265,
+      "btrfs_used_mb": 194,
+      "checkpoints": 0,
+      "control_rss_kb": 23808,
+      "label": "soak_end_20",
+      "operations": 105,
+      "pg_conns": 7,
+      "repositories": 0,
+      "runsc_containers": 0,
+      "type": "ecs_snapshot",
+      "utc": "2026-12-18T11:19:10.940188+00:00",
+      "worker_rss_kb": 22484,
+      "workspaces": 0
+    }
+  ],
+  "unverified_local_report": "ecs-local-summary-only.json contains a separate reported 20/20 with 5-second GC. Its raw records, script and timeline are unavailable."
 }

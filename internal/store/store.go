@@ -291,6 +291,42 @@ func (s *Store) GetSandboxHandle(ctx context.Context, tenant core.TenantID, acto
 	return one[SandboxHandleRow](s.pool.Query(ctx, getSandboxHandle, tenant, actor))
 }
 
+func (s *Store) ListWorkerSandboxHandles(ctx context.Context, workerID, fingerprint string) ([]SandboxHandleRow, error) {
+	rows, err := s.pool.Query(ctx, `SELECT h.* FROM sandbox_handles h
+ JOIN actors a USING (tenant_id, actor_uid)
+ WHERE h.worker_id=$1 AND a.owner_worker_id=$1 AND h.epoch=a.epoch AND a.runtime_fingerprint=$2
+ ORDER BY h.tenant_id, h.actor_uid`, workerID, fingerprint)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[SandboxHandleRow])
+}
+
+// RecoverWorker publishes the new lease and adopted handles together so Control
+// never observes a half-updated incarnation during a normal Worker restart.
+func (s *Store) RecoverWorker(ctx context.Context, worker WorkerRow, handles []SandboxHandleRow) error {
+	worker.LastSeenAt = time.Now()
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		for _, h := range handles {
+			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1 || '/' || $2))`, string(h.TenantID), h.ActorUID.String()); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.Exec(ctx, upsertWorker, worker.WorkerID, worker.Endpoint, worker.Incarnation, worker.RuntimeFingerprint, worker.State, worker.Capabilities, worker.LastSeenAt, worker.LeaseExpiresAt); err != nil {
+			return err
+		}
+		for _, h := range handles {
+			_, err := tx.Exec(ctx, `UPDATE sandbox_handles h SET worker_incarnation=$3, egress_admin_url=$4, observed_at=now()
+ WHERE tenant_id=$1 AND actor_uid=$2 AND worker_id=$5 AND epoch=$6 AND container_id=$7 AND init_pid=$8
+ AND EXISTS (SELECT 1 FROM actors a WHERE a.tenant_id=h.tenant_id AND a.actor_uid=h.actor_uid AND a.epoch=h.epoch AND a.owner_worker_id=h.worker_id)`, h.TenantID, h.ActorUID, worker.Incarnation, h.EgressAdminURL, worker.WorkerID, h.Epoch, h.ContainerID, h.InitPID)
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 func (s *Store) DeleteSandboxHandle(ctx context.Context, tenant core.TenantID, actor core.ActorUID) error {
 	_, err := s.pool.Exec(ctx, deleteSandboxHandle, tenant, actor)
 	return err

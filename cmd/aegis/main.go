@@ -99,6 +99,7 @@ func run(ctx context.Context, args []string) error {
 	workerID := fs.String("worker-id", "worker-1", "worker identity")
 	workerEndpoint := fs.String("worker-endpoint", "", "advertised worker URL")
 	opsDir := fs.String("ops-dir", "/var/lib/aegis/operations", "durable RPC operations")
+	opsRetention := fs.Duration("ops-retention", 15*time.Minute, "worker operation replay retention")
 	policyFile := fs.String("egress-policy", "", "egress policy JSON")
 	vaultFile := fs.String("vault-file", "", "vault JSON")
 	loopback := fs.Bool("allow-loopback-upstream", false, "allow loopback upstreams")
@@ -149,6 +150,9 @@ func run(ctx context.Context, args []string) error {
 	var listener net.Listener
 	switch *mode {
 	case "worker":
+		if *opsRetention <= 0 {
+			return errors.New("-ops-retention must be positive")
+		}
 		if *uid > math.MaxUint32 {
 			return errors.New("invalid -uds-uid")
 		}
@@ -168,9 +172,12 @@ func run(ctx context.Context, args []string) error {
 				return err
 			}
 		}
-		ws := worker.NewServer(worker.ServerConfig{WorkerID: *workerID, Endpoint: endpoint, Incarnation: core.NewActorUID().String(), RuntimeFingerprint: cfg.RuntimeFingerprint, OpsDir: *opsDir, BtrfsRoot: cfg.BtrfsRoot, CheckpointRoot: cfg.CheckpointRoot, UDSRoot: "/run/aegis", EgressBin: bin, PGDSN: *dsn, CapSecret: *capSecret, EgressPolicyFile: *policyFile, VaultFile: *vaultFile, UDSUID: int(*uid), UDSGID: int(*uid), AllowLoopbackUpstream: *loopback, Driver: driver, Store: st, ObjStore: objectStore, Metrics: metrics})
+		ws := worker.NewServer(worker.ServerConfig{WorkerID: *workerID, Endpoint: endpoint, Incarnation: core.NewActorUID().String(), RuntimeFingerprint: cfg.RuntimeFingerprint, OpsDir: *opsDir, OpsRetention: *opsRetention, BtrfsRoot: cfg.BtrfsRoot, CheckpointRoot: cfg.CheckpointRoot, UDSRoot: "/run/aegis", EgressBin: bin, PGDSN: *dsn, CapSecret: *capSecret, EgressPolicyFile: *policyFile, VaultFile: *vaultFile, UDSUID: int(*uid), UDSGID: int(*uid), AllowLoopbackUpstream: *loopback, Driver: driver, Store: st, ObjStore: objectStore, Metrics: metrics})
+		if err := ws.RecoverHandles(ctx); err != nil {
+			return err
+		}
 		handler = ws.Handler()
-		backgrounds = append(backgrounds, ws.RunHeartbeat)
+		backgrounds = append(backgrounds, ws.RunHeartbeat, ws.RunMarkerGC)
 	case "control":
 		if *interval <= 0 {
 			return errors.New("-gc-interval must be positive")

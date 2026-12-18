@@ -76,6 +76,30 @@ func TestPostgresInvariants(t *testing.T) {
 			Tier: "LOCAL_BTRFS", BtrfsSubvolPath: "/snap/" + id.String(), SnapshotURI: "file:///snap/" + id.String(),
 			RuntimeFingerprint: a.RuntimeFingerprint, PrepareExpiresAt: time.Now().Add(time.Minute)}
 	}
+	t.Run("worker restart handle recovery", func(t *testing.T) {
+		a := createActor(t)
+		worker := WorkerRow{WorkerID: string(tenant) + "-worker", Endpoint: "http://worker", Incarnation: core.NewActorUID(), RuntimeFingerprint: a.RuntimeFingerprint, State: "READY", Capabilities: []byte(`{}`), LeaseExpiresAt: time.Now().Add(time.Minute)}
+		if err := s.UpsertWorker(ctx, worker); err != nil {
+			t.Fatal(err)
+		}
+		h := SandboxHandleRow{TenantID: tenant, ActorUID: a.ActorUID, WorkerID: worker.WorkerID, WorkerIncarnation: worker.Incarnation, Epoch: a.Epoch, OperationID: core.NewActorUID(), ContainerID: a.ActorUID.String(), InitPID: 42, WorkspacePath: "/workspaces/actor", UDSPath: "/run/actor/egress.sock", ObservedState: "RUNNING"}
+		if err := s.UpsertSandboxHandle(ctx, h); err != nil {
+			t.Fatal(err)
+		}
+		handles, err := s.ListWorkerSandboxHandles(ctx, worker.WorkerID, worker.RuntimeFingerprint)
+		if err != nil || len(handles) != 1 || handles[0].WorkspacePath != h.WorkspacePath {
+			t.Fatalf("recovery handles=%+v err=%v", handles, err)
+		}
+		worker.Incarnation = core.NewActorUID()
+		handles[0].EgressAdminURL = "http://new-egress"
+		if err := s.RecoverWorker(ctx, worker, handles); err != nil {
+			t.Fatal(err)
+		}
+		recovered, err := s.GetSandboxHandle(ctx, tenant, a.ActorUID)
+		if err != nil || recovered.WorkerIncarnation != worker.Incarnation || recovered.EgressAdminURL != "http://new-egress" {
+			t.Fatalf("recovered=%+v err=%v", recovered, err)
+		}
+	})
 	commit := func(m ManifestRow) CommitManifestReq {
 		return CommitManifestReq{TenantID: tenant, ManifestID: m.ManifestID, ActorUID: m.ActorUID, Epoch: m.Epoch,
 			SnapshotSHA256: fmt.Sprintf("%x", sha256.Sum256([]byte("checkpoint"))), WorkspaceHash: fmt.Sprintf("%x", sha256.Sum256([]byte("workspace"))), SizeBytes: 10}

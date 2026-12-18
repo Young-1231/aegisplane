@@ -61,7 +61,7 @@ func runAgentWithClient(ctx context.Context, args []string, client *apiClient) (
 	fs := flag.NewFlagSet("run", flag.ContinueOnError)
 	repo := fs.String("repo", "", "local repository path")
 	task := fs.String("task", "", "coding task")
-	verify := fs.String("verify", "", "independent verification command")
+	verify := fs.String("verify", "", "verification command executed inside the guest workspace")
 	model := fs.String("model", "aegis-coder", "chat model")
 	if err := fs.Parse(args); err != nil {
 		return err

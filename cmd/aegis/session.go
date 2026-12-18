@@ -103,8 +103,14 @@ func runSession(ctx context.Context, args []string) error {
 		if err != nil {
 			return err
 		}
-		stdout, _ := decodeExecBytes(result["Stdout"])
-		stderr, _ := decodeExecBytes(result["Stderr"])
+		stdout, err := decodeExecBytes(result["Stdout"])
+		if err != nil {
+			return fmt.Errorf("decode guest stdout: %w", err)
+		}
+		stderr, err := decodeExecBytes(result["Stderr"])
+		if err != nil {
+			return fmt.Errorf("decode guest stderr: %w", err)
+		}
 		_, _ = os.Stdout.Write(stdout)
 		_, _ = os.Stderr.Write(stderr)
 		if truncated, _ := result["Truncated"].(bool); truncated {
