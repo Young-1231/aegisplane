@@ -226,6 +226,20 @@ func (s *Store) GetActor(ctx context.Context, tenant core.TenantID, actor core.A
 	return one[ActorRow](s.pool.Query(ctx, getActor, tenant, actor))
 }
 
+func (s *Store) ListActors(ctx context.Context, tenant core.TenantID) ([]ActorRow, error) {
+	rows, err := s.pool.Query(ctx, listActors, tenant)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[ActorRow])
+}
+
+func (s *Store) ActorCleanupComplete(ctx context.Context, tenant core.TenantID, actor core.ActorUID) (bool, error) {
+	var complete bool
+	err := s.pool.QueryRow(ctx, actorCleanupComplete, tenant, actor).Scan(&complete)
+	return complete, err
+}
+
 func (s *Store) GetForkGroup(ctx context.Context, tenant core.TenantID, gid core.ForkGroupID) (ForkGroupRow, error) {
 	return one[ForkGroupRow](s.pool.Query(ctx, getForkGroup, tenant, gid))
 }

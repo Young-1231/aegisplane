@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -100,6 +101,15 @@ func chownIfRoot(path string, uid, gid int) error {
 	return nil
 }
 
+func secureWorkspaceRoot(path string) error {
+	if os.Geteuid() == 0 {
+		if err := os.Chown(path, 0, 0); err != nil {
+			return err
+		}
+	}
+	return os.Chmod(path, 0711)
+}
+
 func DeleteSubvolume(ctx context.Context, path string) error {
 	if _, err := os.Lstat(path); err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -166,6 +176,11 @@ func (d *RunscDriver) launch(ctx context.Context, s core.SandboxSpec, source, im
 		return zero, err
 	}
 	_, statErr := os.Lstat(s.WorkspacePath)
+	if errors.Is(statErr, os.ErrNotExist) && source == "" && image == "" {
+		if err = checkFreeSpace(filepath.Dir(s.WorkspacePath)); err != nil {
+			return zero, err
+		}
+	}
 	if statErr == nil && image != "" && existingHash == "" {
 		// Same-worker remote restore replaces stale local workspace with the verified remote snapshot.
 		if err = DeleteSubvolume(ctx, s.WorkspacePath); err != nil {
@@ -181,7 +196,7 @@ func (d *RunscDriver) launch(ctx context.Context, s core.SandboxSpec, source, im
 		if err = command(ctx, "btrfs", args...); err != nil {
 			return zero, err
 		}
-		if err = chownIfRoot(s.WorkspacePath, d.cfg.UDSUID, d.cfg.UDSGID); err != nil {
+		if err = secureWorkspaceRoot(s.WorkspacePath); err != nil {
 			return zero, errors.Join(err, DeleteSubvolume(rollback, s.WorkspacePath))
 		}
 		defer func() {
@@ -201,6 +216,26 @@ func (d *RunscDriver) launch(ctx context.Context, s core.SandboxSpec, source, im
 		}
 		if hash != existingHash {
 			return zero, fmt.Errorf("workspace %s differs from checkpoint", s.WorkspacePath)
+		}
+	}
+	if err = secureWorkspaceRoot(s.WorkspacePath); err != nil {
+		return zero, err
+	}
+	guestWorkspace := filepath.Join(s.WorkspacePath, "repo")
+	if info, e := os.Lstat(guestWorkspace); e == nil {
+		if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+			return zero, fmt.Errorf("repository path %s must be a directory", guestWorkspace)
+		}
+	} else if !errors.Is(e, os.ErrNotExist) {
+		return zero, e
+	} else if entries, e := os.ReadDir(s.WorkspacePath); e != nil {
+		return zero, e
+	} else if len(entries) == 0 {
+		if e = os.Mkdir(guestWorkspace, 0755); e != nil {
+			return zero, e
+		}
+		if e = chownIfRoot(guestWorkspace, d.cfg.UDSUID, d.cfg.UDSGID); e != nil {
+			return zero, e
 		}
 	}
 	socketDir := filepath.Dir(s.UDSPath)
@@ -287,11 +322,15 @@ func (d *RunscDriver) writeConfig(bundle, id string, s core.SandboxSpec) error {
 	} else {
 		resources["cpu"] = map[string]int64{"quota": 200000, "period": 100000}
 	}
-	resources["pids"] = map[string]int{"limit": 256}
+	resources["pids"] = map[string]int{"limit": 128}
 	linux := map[string]any{"namespaces": []map[string]string{{"type": "pid"}, {"type": "mount"}, {"type": "ipc"}, {"type": "uts"}, {"type": "network"}}}
 	if len(resources) > 0 || d.cfg.CgroupSlice != "" {
 		linux["cgroupsPath"] = filepath.Join("/", d.cfg.CgroupSlice, id)
 		linux["resources"] = resources
+	}
+	workdir := "/workspace"
+	if info, err := os.Lstat(filepath.Join(s.WorkspacePath, "repo")); err == nil && info.IsDir() && info.Mode()&os.ModeSymlink == 0 {
+		workdir = "/workspace/repo"
 	}
 	spec := map[string]any{
 		"ociVersion": "1.0.2",
@@ -299,7 +338,7 @@ func (d *RunscDriver) writeConfig(bundle, id string, s core.SandboxSpec) error {
 		"process": map[string]any{
 			"args":            []string{"/usr/local/bin/aegis-init"},
 			"env":             []string{"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "HOME=/home/aegis"},
-			"cwd":             "/workspace",
+			"cwd":             workdir,
 			"user":            map[string]int{"uid": d.cfg.UDSUID, "gid": d.cfg.UDSGID},
 			"noNewPrivileges": true,
 		},
@@ -368,8 +407,14 @@ func (d *RunscDriver) Exec(ctx context.Context, h core.SandboxHandle, req core.E
 	if len(req.Argv) == 0 {
 		return core.ExecResult{}, errors.New("exec requires argv")
 	}
+	if req.TimeoutMs < 0 || req.TimeoutMs > 60000 {
+		return core.ExecResult{}, errors.New("exec timeout must be between 0 and 60 seconds")
+	}
 	if req.Workdir == "" {
 		req.Workdir = "/workspace"
+		if info, err := os.Lstat(filepath.Join(h.WorkspacePath, "repo")); err == nil && info.IsDir() && info.Mode()&os.ModeSymlink == 0 {
+			req.Workdir = "/workspace/repo"
+		}
 	}
 	if req.MaxOutput <= 0 {
 		req.MaxOutput = 256 << 10
@@ -378,7 +423,11 @@ func (d *RunscDriver) Exec(ctx context.Context, h core.SandboxHandle, req core.E
 	if len(env) == 0 {
 		env = []string{"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "HOME=/home/aegis"}
 	}
-	process := map[string]any{"args": req.Argv, "env": env, "cwd": req.Workdir, "user": map[string]int{"uid": d.cfg.UDSUID, "gid": d.cfg.UDSGID}, "noNewPrivileges": true}
+	args := req.Argv
+	if req.TimeoutMs > 0 {
+		args = append([]string{"python3", "-c", guestTimeout, strconv.Itoa(req.TimeoutMs)}, args...)
+	}
+	process := map[string]any{"args": args, "env": env, "cwd": req.Workdir, "user": map[string]int{"uid": d.cfg.UDSUID, "gid": d.cfg.UDSGID}, "noNewPrivileges": true}
 	b, err := json.Marshal(process)
 	if err != nil {
 		return core.ExecResult{}, err
@@ -401,31 +450,64 @@ func (d *RunscDriver) Exec(ctx context.Context, h core.SandboxHandle, req core.E
 	out.limit, stderr.limit = req.MaxOutput, req.MaxOutput
 	cmd.Stdout, cmd.Stderr = &out, &stderr
 	err = cmd.Run()
-	result := core.ExecResult{Stdout: out.Bytes(), Stderr: stderr.Bytes(), DurationMs: time.Since(start).Milliseconds()}
+	result := core.ExecResult{Stdout: out.Bytes(), Stderr: stderr.Bytes(), DurationMs: time.Since(start).Milliseconds(), Truncated: out.truncated || stderr.truncated}
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		result.TimedOut = true
+		result.ExitCode = 124
+		return result, nil
+	}
 	if err == nil {
 		return result, nil
 	}
 	var ee *exec.ExitError
 	if errors.As(err, &ee) {
 		result.ExitCode = ee.ExitCode()
+		result.TimedOut = req.TimeoutMs > 0 && result.ExitCode == 124
 		return result, nil
 	}
 	return result, err
 }
 
 type cappedBuffer struct {
-	b     []byte
-	limit int
+	b         []byte
+	limit     int
+	truncated bool
 }
 
 func (b *cappedBuffer) Write(p []byte) (int, error) {
 	n := len(p)
 	if len(b.b) < b.limit {
-		b.b = append(b.b, p[:min(len(p), b.limit-len(b.b))]...)
+		kept := min(len(p), b.limit-len(b.b))
+		b.b = append(b.b, p[:kept]...)
+		b.truncated = kept < len(p)
+	} else if len(p) > 0 {
+		b.truncated = true
 	}
 	return n, nil
 }
 func (b *cappedBuffer) Bytes() []byte { return b.b }
+
+const guestTimeout = `import os,signal,subprocess,sys
+import time
+limit=int(sys.argv[1])/1000
+proc=subprocess.Popen(sys.argv[2:],start_new_session=True)
+try:
+ code=proc.wait(timeout=limit)
+except subprocess.TimeoutExpired:
+ try: os.killpg(proc.pid,signal.SIGTERM)
+ except ProcessLookupError: pass
+ deadline=time.monotonic()+2
+ while time.monotonic()<deadline:
+  proc.poll()
+  try: os.killpg(proc.pid,0)
+  except ProcessLookupError: break
+  time.sleep(.05)
+ try: os.killpg(proc.pid,signal.SIGKILL)
+ except ProcessLookupError: pass
+ proc.wait()
+ sys.exit(124)
+sys.exit(code)`
+
 func (d *RunscDriver) List(ctx context.Context) ([]ObservedSandbox, error) {
 	b, e := exec.CommandContext(ctx, d.cfg.RunscBin, "--platform=systrap", "list", "--format=json").Output()
 	if e != nil {

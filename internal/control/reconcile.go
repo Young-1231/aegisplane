@@ -185,7 +185,7 @@ func (r *Reconciler) actor(ctx context.Context, a store.ActorRow) error {
 	case "DESTROY_STALE":
 		// Fence the reachable incarnation with the current epoch. Never copy stale ownership.
 		if live {
-			if err = s.workerClient(wr.Endpoint).Destroy(ctx, rpcMeta(ctx, a, wr), a.ActorUID.String()); err != nil {
+			if err = s.workerClient(wr.Endpoint).DestroyActor(ctx, rpcMeta(ctx, a, wr), a.ActorUID.String(), a.State == core.StateDraining || a.State == core.StateTerminated); err != nil {
 				return err
 			}
 		}
@@ -224,16 +224,19 @@ func (r *Reconciler) actor(ctx context.Context, a store.ActorRow) error {
 		return err
 	case "NOOP":
 		if h != nil && m != nil && m.State == "COMMITTED" && (a.State == core.StateWarmLocal || a.State == core.StateColdRemote) {
-			return s.destroyHandle(ctx, a)
+			return s.destroyHandle(ctx, a, false)
 		}
 		if a.State == core.StateDraining && obs == "ABSENT" {
+			if err = s.destroyHandle(ctx, a, true); err != nil {
+				return err
+			}
 			if err = s.Store.DeleteSandboxHandle(ctx, a.TenantID, a.ActorUID); err != nil {
 				return err
 			}
 			return s.Store.UpdateActorState(ctx, a.TenantID, a.ActorUID, a.Epoch, core.StateTerminated)
 		}
 	case "DESTROY_ORPHAN":
-		if err = s.destroyHandle(ctx, a); err != nil {
+		if err = s.destroyHandle(ctx, a, a.State == core.StateDraining || a.State == core.StateTerminated); err != nil {
 			return err
 		}
 		if a.State == core.StateDraining {

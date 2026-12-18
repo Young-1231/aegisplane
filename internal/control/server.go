@@ -18,6 +18,7 @@ import (
 	"aegisplane/internal/core"
 	"aegisplane/internal/objstore"
 	"aegisplane/internal/obs"
+	"aegisplane/internal/repoarchive"
 	"aegisplane/internal/store"
 	"aegisplane/internal/worker"
 	"github.com/jackc/pgx/v5"
@@ -69,6 +70,10 @@ func reply(w http.ResponseWriter, status int, v any) {
 
 func failure(w http.ResponseWriter, err error) {
 	status := 500
+	var rpcErr *worker.RPCStatusError
+	if errors.As(err, &rpcErr) && (rpcErr.Status == http.StatusBadRequest || rpcErr.Status == http.StatusRequestEntityTooLarge || rpcErr.Status == http.StatusConflict || rpcErr.Status == http.StatusNotFound || rpcErr.Status == http.StatusInsufficientStorage) {
+		status = rpcErr.Status
+	}
 	switch {
 	case errors.Is(err, core.ErrWorkerStale), errors.Is(err, core.ErrAmbiguousHalt), errors.Is(err, core.ErrSuspendRaced), errors.Is(err, core.ErrFingerprintMismatch), errors.Is(err, core.ErrAlreadyPromoted), errors.Is(err, core.ErrPromotedExpired), errors.Is(err, core.ErrStaleBranch):
 		status = 409
@@ -104,10 +109,11 @@ func (s *Server) Handler() http.Handler {
 	})
 	m.Handle("GET /metrics", s.Metrics.Handler())
 	m.HandleFunc("POST /v1/actors", s.create)
+	m.HandleFunc("GET /v1/actors", s.listActors)
 	m.HandleFunc("POST /v1/fork_groups", s.fork)
 	m.HandleFunc("POST /v1/fork_groups/{gid}/promote", s.promote)
 	m.HandleFunc("POST /sicp/tool-imminent", s.tool)
-	for _, route := range []string{"POST /v1/actors/{uid}/exec", "POST /v1/actors/{uid}/capabilities", "GET /v1/actors/{uid}", "GET /v1/actors/{uid}/events", "POST /v1/actors/{uid}/suspend", "POST /v1/actors/{uid}/restore", "DELETE /v1/actors/{uid}"} {
+	for _, route := range []string{"POST /v1/actors/{uid}/exec", "POST /v1/actors/{uid}/capabilities", "GET /v1/actors/{uid}", "GET /v1/actors/{uid}/cleanup", "GET /v1/actors/{uid}/events", "POST /v1/actors/{uid}/suspend", "POST /v1/actors/{uid}/restore", "DELETE /v1/actors/{uid}", "PUT /v1/actors/{uid}/repo", "GET /v1/actors/{uid}/diff"} {
 		m.HandleFunc(route, s.actor)
 	}
 	return obs.WrapHTTP(m, "control")
@@ -115,7 +121,7 @@ func (s *Server) Handler() http.Handler {
 
 func (s *Server) spec(a store.ActorRow) core.SandboxSpec {
 	id := a.ActorUID.String()
-	return core.SandboxSpec{ActorUID: a.ActorUID, TenantID: a.TenantID, WorkspacePath: filepath.Join(s.WorkspaceRoot, id), UDSPath: filepath.Join(s.UDSRoot, id, "egress.sock"), RuntimeFingerprint: a.RuntimeFingerprint}
+	return core.SandboxSpec{ActorUID: a.ActorUID, TenantID: a.TenantID, WorkspacePath: filepath.Join(s.WorkspaceRoot, id), UDSPath: filepath.Join(s.UDSRoot, id, "egress.sock"), RuntimeFingerprint: a.RuntimeFingerprint, MemoryMB: 2048, CPUQuota: 100000}
 }
 
 func newActor(t core.TenantID, l core.LineageRootID, fp string, backend core.BackendID) store.ActorRow {
@@ -144,7 +150,7 @@ func (s *Server) event(ctx context.Context, a store.ActorRow, seq core.Seq, kind
 }
 
 func (s *Server) withActorLock(ctx context.Context, t core.TenantID, id core.ActorUID, fn func(pgx.Tx) error) error {
-	deadline := time.Now().Add(2 * time.Second)
+	deadline := time.Now().Add(10 * time.Minute)
 	for {
 		locked, err := s.Store.WithActorAdvisoryLock(ctx, t, id, fn)
 		if err != nil {
@@ -225,6 +231,83 @@ func (s *Server) actor(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	switch r.Pattern {
+	case "GET /v1/actors/{uid}/cleanup":
+		a, e := s.Store.GetActor(ctx, t, id)
+		if e != nil {
+			failure(w, e)
+			return
+		}
+		complete := false
+		if a.State == core.StateTerminated {
+			complete, e = s.Store.ActorCleanupComplete(ctx, t, id)
+			if e != nil {
+				failure(w, e)
+				return
+			}
+		}
+		reply(w, http.StatusOK, map[string]bool{"complete": complete})
+	case "PUT /v1/actors/{uid}/repo":
+		var manifest repoarchive.Manifest
+		err = s.withActorLock(ctx, t, id, func(pgx.Tx) error {
+			a, e := s.Store.GetActor(ctx, t, id)
+			if e != nil {
+				return e
+			}
+			if a.State == core.StateDraining || a.State == core.StateTerminated {
+				return core.ErrStaleBranch
+			}
+			if a.State != core.StateHotActive {
+				if _, e = s.restoreOpts(ctx, t, id, false, false); e != nil {
+					return e
+				}
+				a, e = s.Store.GetActor(ctx, t, id)
+				if e != nil {
+					return e
+				}
+			}
+			_, wr, e := s.location(ctx, a)
+			if e != nil {
+				return e
+			}
+			uploadCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+			defer cancel()
+			manifest, e = s.workerClient(wr.Endpoint).UploadRepository(uploadCtx, rpcMeta(uploadCtx, a, wr), core.ActorUID(id).String(), http.MaxBytesReader(w, r.Body, 64<<20))
+			return e
+		})
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, http.StatusOK, manifest)
+	case "GET /v1/actors/{uid}/diff":
+		var patch []byte
+		err = s.withActorLock(ctx, t, id, func(pgx.Tx) error {
+			a, e := s.Store.GetActor(ctx, t, id)
+			if e != nil {
+				return e
+			}
+			if a.State == core.StateWarmLocal || a.State == core.StateColdRemote || a.State == core.StateRecovering || a.State == core.StateWaking {
+				if _, e = s.restoreOpts(ctx, t, id, false, false); e != nil {
+					return e
+				}
+				a, e = s.Store.GetActor(ctx, t, id)
+				if e != nil {
+					return e
+				}
+			}
+			_, wr, e := s.location(ctx, a)
+			if e != nil {
+				return e
+			}
+			patch, e = s.workerClient(wr.Endpoint).RepositoryDiff(ctx, rpcMeta(ctx, a, wr), core.ActorUID(id).String())
+			return e
+		})
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		w.Header().Set("Content-Type", "application/vnd.git-patch")
+		_, _ = w.Write(patch)
 	case "GET /v1/actors/{uid}/events":
 		q := r.URL.Query()
 		after, limit := int64(0), 100
@@ -273,7 +356,16 @@ func (s *Server) actor(w http.ResponseWriter, r *http.Request) {
 			reply(w, 200, a)
 		case "POST":
 			if strings.HasSuffix(r.URL.Path, "/exec") {
-				s.exec(w, r, a)
+				if err := s.withActorLock(ctx, t, id, func(pgx.Tx) error {
+					fresh, err := s.Store.GetActor(ctx, t, id)
+					if err != nil {
+						return err
+					}
+					s.exec(w, r, fresh)
+					return nil
+				}); err != nil {
+					failure(w, err)
+				}
 				return
 			}
 			if strings.HasSuffix(r.URL.Path, "/capabilities") {
@@ -315,7 +407,7 @@ func (s *Server) destroyActor(ctx context.Context, a store.ActorRow) error {
 		err = s.Store.UpdateActorState(ctx, a.TenantID, a.ActorUID, a.Epoch, core.StateDraining)
 	}
 	if err == nil {
-		err = s.destroyHandle(ctx, a)
+		err = s.destroyHandle(ctx, a, true)
 	}
 	if err == nil {
 		err = s.Store.UpdateActorState(ctx, a.TenantID, a.ActorUID, a.Epoch, core.StateTerminated)
@@ -404,7 +496,7 @@ func (s *Server) finishSuspend(ctx context.Context, a store.ActorRow, wr store.W
 	if err != nil {
 		return nil, err
 	}
-	if err = s.destroyHandle(ctx, a); err != nil {
+	if err = s.destroyHandle(ctx, a, false); err != nil {
 		return nil, err
 	}
 	state := core.StateWarmLocal
@@ -736,9 +828,16 @@ func (s *Server) startActor(ctx context.Context, a store.ActorRow, w store.Worke
 	}
 	return err
 }
-func (s *Server) destroyHandle(ctx context.Context, a store.ActorRow) error {
+func (s *Server) destroyHandle(ctx context.Context, a store.ActorRow, permanent bool) error {
 	h, err := s.Store.GetSandboxHandle(ctx, a.TenantID, a.ActorUID)
 	if errors.Is(err, pgx.ErrNoRows) {
+		if permanent && a.OwnerWorkerID != nil {
+			w, e := s.Store.GetWorker(ctx, *a.OwnerWorkerID)
+			if e != nil {
+				return e
+			}
+			return s.workerClient(w.Endpoint).DestroyActor(ctx, rpcMeta(ctx, a, w), a.ActorUID.String(), true)
+		}
 		return nil
 	}
 	if err != nil {
@@ -748,7 +847,7 @@ func (s *Server) destroyHandle(ctx context.Context, a store.ActorRow) error {
 	if err != nil {
 		return err
 	}
-	if err = s.workerClient(w.Endpoint).Destroy(ctx, rpcMeta(ctx, a, w), a.ActorUID.String()); err != nil {
+	if err = s.workerClient(w.Endpoint).DestroyActor(ctx, rpcMeta(ctx, a, w), a.ActorUID.String(), permanent); err != nil {
 		return err
 	}
 	return s.Store.DeleteSandboxHandle(ctx, a.TenantID, a.ActorUID)
@@ -758,6 +857,14 @@ func (s *Server) exec(w http.ResponseWriter, r *http.Request, a store.ActorRow) 
 	if !decode(w, r, &q) {
 		return
 	}
+	if q.TimeoutMs < 0 || q.TimeoutMs > 60000 {
+		http.Error(w, "timeout_ms must be between 0 and 60000", http.StatusBadRequest)
+		return
+	}
+	if q.MaxOutput < 0 || q.MaxOutput > 1<<20 {
+		http.Error(w, "max_output must be between 0 and 1048576", http.StatusBadRequest)
+		return
+	}
 	ctx := r.Context()
 	wakeTier := "HOT"
 	switch a.State {
@@ -765,12 +872,8 @@ func (s *Server) exec(w http.ResponseWriter, r *http.Request, a store.ActorRow) 
 		failure(w, core.ErrStaleBranch)
 		return
 	case core.StateWarmLocal, core.StateColdRemote, core.StateRecovering, core.StateWaking:
-		var restored any
-		if err := s.withActorLock(ctx, a.TenantID, a.ActorUID, func(pgx.Tx) error {
-			var e error
-			restored, e = s.restoreOpts(ctx, a.TenantID, a.ActorUID, false, false)
-			return e
-		}); err != nil {
+		restored, err := s.restoreOpts(ctx, a.TenantID, a.ActorUID, false, false)
+		if err != nil {
 			failure(w, err)
 			return
 		}
@@ -790,6 +893,11 @@ func (s *Server) exec(w http.ResponseWriter, r *http.Request, a store.ActorRow) 
 	if err != nil {
 		failure(w, err)
 		return
+	}
+	if q.TimeoutMs > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, time.Duration(q.TimeoutMs+5000)*time.Millisecond)
+		defer cancel()
 	}
 	result, err := s.workerClient(wr.Endpoint).Exec(ctx, rpcMeta(ctx, a, wr), a.ActorUID.String(), q)
 	if err == nil {

@@ -3,6 +3,7 @@ package worker
 import (
 	"aegisplane/internal/core"
 	"aegisplane/internal/obs"
+	"aegisplane/internal/repoarchive"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -11,6 +12,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type Client struct {
@@ -19,6 +21,8 @@ type Client struct {
 }
 
 func (c *Client) call(ctx context.Context, method, path string, meta RPCMeta, in, out any) error {
+	ctx, cancel := rpcDeadline(ctx, meta)
+	defer cancel()
 	b, e := json.Marshal(in)
 	if e != nil {
 		return e
@@ -34,10 +38,7 @@ func (c *Client) call(ctx context.Context, method, path string, meta RPCMeta, in
 	req.Header.Set(HeaderWorkerIncarnation, meta.WorkerIncarnation)
 	req.Header.Set(HeaderDeadlineUnixNano, strconv.FormatInt(meta.DeadlineUnixNano, 10))
 	obs.InjectTraceparent(ctx, req.Header)
-	h := c.HTTP
-	if h == nil {
-		h = http.DefaultClient
-	}
+	h := c.httpClient(meta)
 	res, e := h.Do(req)
 	if e != nil {
 		return e
@@ -54,10 +55,7 @@ func (c *Client) call(ctx context.Context, method, path string, meta RPCMeta, in
 				return fmt.Errorf("%w: %s", core.ErrWorkerStale, msg)
 			}
 		}
-		if msg != "" {
-			return fmt.Errorf("worker RPC %s: %s", res.Status, msg)
-		}
-		return fmt.Errorf("worker RPC: %s", res.Status)
+		return &RPCStatusError{Status: res.StatusCode, Body: msg}
 	}
 	if out != nil {
 		return json.NewDecoder(res.Body).Decode(out)
@@ -111,8 +109,79 @@ func (c *Client) Restore(ctx context.Context, m RPCMeta, uid string, q RestoreRe
 	return v, e
 }
 func (c *Client) Destroy(ctx context.Context, m RPCMeta, uid string) error {
-	return c.call(ctx, "POST", "/v1/sandboxes/"+uid+"/destroy", m, DestroyReq{RPCMeta: m}, nil)
+	return c.DestroyActor(ctx, m, uid, false)
 }
+func (c *Client) DestroyActor(ctx context.Context, m RPCMeta, uid string, permanent bool) error {
+	return c.call(ctx, "POST", "/v1/sandboxes/"+uid+"/destroy", m, PermanentDestroyReq{RPCMeta: m, Permanent: permanent}, nil)
+}
+func (c *Client) UploadRepository(ctx context.Context, m RPCMeta, uid string, archive io.Reader) (repoarchive.Manifest, error) {
+	var response repositoryResponse
+	if err := c.repositoryCall(ctx, http.MethodPut, "/v1/sandboxes/"+uid+"/repo", m, archive, &response); err != nil {
+		return repoarchive.Manifest{}, err
+	}
+	return response.Manifest, nil
+}
+func (c *Client) RepositoryDiff(ctx context.Context, m RPCMeta, uid string) ([]byte, error) {
+	var out bytes.Buffer
+	err := c.repositoryCall(ctx, http.MethodGet, "/v1/sandboxes/"+uid+"/diff", m, nil, &out)
+	return out.Bytes(), err
+}
+func (c *Client) repositoryCall(ctx context.Context, method, path string, meta RPCMeta, body io.Reader, out any) error {
+	ctx, cancel := rpcDeadline(ctx, meta)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, method, c.BaseURL+path, body)
+	if err != nil {
+		return err
+	}
+	req.Header.Set(HeaderOperationID, meta.OperationID)
+	req.Header.Set(HeaderActorUID, meta.ActorUID)
+	req.Header.Set(HeaderEpoch, strconv.FormatUint(meta.Epoch, 10))
+	req.Header.Set(HeaderWorkerIncarnation, meta.WorkerIncarnation)
+	req.Header.Set(HeaderDeadlineUnixNano, strconv.FormatInt(meta.DeadlineUnixNano, 10))
+	if body != nil {
+		req.Header.Set("Content-Type", "application/x-tar")
+	}
+	obs.InjectTraceparent(ctx, req.Header)
+	h := c.httpClient(meta)
+	res, err := h.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode/100 != 2 {
+		raw, _ := io.ReadAll(io.LimitReader(res.Body, 4096))
+		return &RPCStatusError{Status: res.StatusCode, Body: strings.TrimSpace(string(raw))}
+	}
+	if out == nil {
+		return nil
+	}
+	if writer, ok := out.(io.Writer); ok {
+		_, err = io.Copy(writer, res.Body)
+		return err
+	}
+	return json.NewDecoder(res.Body).Decode(out)
+}
+
+func (c *Client) httpClient(meta RPCMeta) *http.Client {
+	h := c.HTTP
+	if h == nil {
+		return http.DefaultClient
+	}
+	if meta.DeadlineUnixNano == 0 || h.Timeout == 0 {
+		return h
+	}
+	copy := *h
+	copy.Timeout = 0
+	return &copy
+}
+
+func rpcDeadline(ctx context.Context, meta RPCMeta) (context.Context, context.CancelFunc) {
+	if meta.DeadlineUnixNano == 0 {
+		return ctx, func() {}
+	}
+	return context.WithDeadline(ctx, time.Unix(0, meta.DeadlineUnixNano))
+}
+
 func (c *Client) GCLocal(ctx context.Context, q GCLocalReq) error {
 	return c.call(ctx, "POST", "/v1/gc/local", RPCMeta{}, q, nil)
 }

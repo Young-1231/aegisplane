@@ -1,6 +1,9 @@
 package store
 
 const getActor = `SELECT * FROM actors WHERE tenant_id = $1 AND actor_uid = $2`
+const listActors = `SELECT * FROM actors WHERE tenant_id = $1 ORDER BY created_at, actor_uid`
+const actorCleanupComplete = `SELECT NOT EXISTS (SELECT 1 FROM sandbox_handles WHERE tenant_id=$1 AND actor_uid=$2)
+ AND NOT EXISTS (SELECT 1 FROM manifests WHERE tenant_id=$1 AND actor_uid=$2 AND state <> 'GC_DONE')`
 const lockActor = getActor + ` FOR NO KEY UPDATE`
 const getForkGroup = `SELECT * FROM fork_groups WHERE tenant_id = $1 AND fork_group_id = $2`
 const getManifest = `SELECT * FROM manifests WHERE tenant_id = $1 AND manifest_id = $2`

@@ -27,8 +27,9 @@ import (
 type ServerConfig struct {
 	WorkerID, Endpoint, Incarnation, RuntimeFingerprint      string
 	OpsDir, BtrfsRoot, CheckpointRoot, UDSRoot               string
+	RepositoryRoot                                           string
 	EgressBin, PGDSN, CapSecret, EgressPolicyFile, VaultFile string
-	UDSUID                                                   int
+	UDSUID, UDSGID                                           int
 	AllowLoopbackUpstream                                    bool
 	Driver                                                   core.SandboxDriver
 	Store                                                    *store.Store
@@ -74,11 +75,17 @@ func NewServer(c ServerConfig) *Server {
 	if c.OpsDir == "" {
 		c.OpsDir = "/var/lib/aegis/operations"
 	}
+	if c.RepositoryRoot == "" {
+		c.RepositoryRoot = filepath.Join(c.OpsDir, "repositories")
+	}
 	if c.UDSRoot == "" {
 		c.UDSRoot = "/run/aegis"
 	}
 	if c.UDSUID == 0 {
 		c.UDSUID = 1000
+	}
+	if c.UDSGID == 0 {
+		c.UDSGID = c.UDSUID
 	}
 	s := &Server{
 		cfg:           c,
@@ -285,6 +292,14 @@ func (s *Server) handleSandbox(w http.ResponseWriter, r *http.Request, parts []s
 		return
 	}
 	if len(parts) != 4 || r.Method != http.MethodPost {
+		if len(parts) == 4 && parts[3] == "repo" && r.Method == http.MethodPut {
+			s.handleRepository(w, r, uid)
+			return
+		}
+		if len(parts) == 4 && parts[3] == "diff" && r.Method == http.MethodGet {
+			s.handleRepositoryDiff(w, r, uid)
+			return
+		}
 		http.NotFound(w, r)
 		return
 	}
@@ -296,6 +311,10 @@ func (s *Server) handleSandbox(w http.ResponseWriter, r *http.Request, parts []s
 			return
 		}
 		if !s.meta(w, r, q.RPCMeta) {
+			return
+		}
+		if q.ActorUID != uid {
+			fail(w, http.StatusBadRequest, errors.New("sandbox path and RPC actor mismatch"))
 			return
 		}
 		s.mu.Lock()
@@ -318,6 +337,10 @@ func (s *Server) handleSandbox(w http.ResponseWriter, r *http.Request, parts []s
 			return
 		}
 		if !s.meta(w, r, q.RPCMeta) {
+			return
+		}
+		if q.ActorUID != uid {
+			fail(w, http.StatusBadRequest, errors.New("sandbox path and RPC actor mismatch"))
 			return
 		}
 		s.operation(w, q.RPCMeta, q, func() (any, error) {
@@ -417,6 +440,10 @@ func (s *Server) handleSandbox(w http.ResponseWriter, r *http.Request, parts []s
 		if !s.meta(w, r, q.RPCMeta) {
 			return
 		}
+		if q.ActorUID != uid {
+			fail(w, http.StatusBadRequest, errors.New("sandbox path and RPC actor mismatch"))
+			return
+		}
 		s.operation(w, q.RPCMeta, q, func() (any, error) {
 			var snap core.Snapshot
 			if q.LocalSnapshot != nil {
@@ -486,12 +513,20 @@ func (s *Server) handleSandbox(w http.ResponseWriter, r *http.Request, parts []s
 			return RestoreResp{Handle: h, UsedRemote: needRemote, StageMs: stages}, nil
 		})
 	case "destroy":
-		var q DestroyReq
+		var q PermanentDestroyReq
 		if decodeBody(r, &q) != nil {
 			fail(w, 400, errors.New("bad request"))
 			return
 		}
 		if !s.meta(w, r, q.RPCMeta) {
+			return
+		}
+		if q.ActorUID != uid {
+			fail(w, http.StatusBadRequest, errors.New("sandbox path and RPC actor mismatch"))
+			return
+		}
+		if _, err := core.ParseUUID(uid); err != nil {
+			fail(w, http.StatusBadRequest, errors.New("invalid actor UID"))
 			return
 		}
 		s.mu.Lock()
@@ -521,12 +556,28 @@ func (s *Server) handleSandbox(w http.ResponseWriter, r *http.Request, parts []s
 				return
 			}
 		}
+		if _, yes := s.cfg.Driver.(*RunscDriver); yes && (q.Permanent || !ok) {
+			workspace := h.WorkspacePath
+			if workspace == "" {
+				workspace = filepath.Join(s.cfg.BtrfsRoot, "workspaces", uid)
+			}
+			if err := DeleteSubvolume(r.Context(), workspace); err != nil {
+				fail(w, 500, err)
+				return
+			}
+		}
 		s.mu.Lock()
 		delete(s.handles, uid)
 		s.epochs[uid] = q.Epoch
 		s.mu.Unlock()
 		s.stopEgress(uid)
 		_ = os.RemoveAll(filepath.Join(s.cfg.UDSRoot, uid))
+		if q.Permanent {
+			if err := os.RemoveAll(filepath.Join(s.cfg.RepositoryRoot, uid)); err != nil {
+				fail(w, 500, err)
+				return
+			}
+		}
 		write(w, 200, map[string]bool{"ok": true})
 	default:
 		http.NotFound(w, r)
@@ -687,6 +738,8 @@ func (s *Server) operation(w http.ResponseWriter, m RPCMeta, v any, fn func() (a
 		status := 500
 		if errors.Is(err, core.ErrEpochStale) || errors.Is(err, core.ErrWorkerStale) || errors.Is(err, core.ErrAmbiguousHalt) || errors.Is(err, core.ErrFingerprintMismatch) {
 			status = 409
+		} else if errors.Is(err, ErrInsufficientStorage) {
+			status = http.StatusInsufficientStorage
 		} else if errors.Is(err, os.ErrNotExist) {
 			status = 404
 		}

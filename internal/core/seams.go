@@ -23,11 +23,14 @@ type ExecRequest struct {
 	Argv, Env []string
 	Workdir   string
 	MaxOutput int
+	TimeoutMs int
 }
 type ExecResult struct {
 	ExitCode       int
 	Stdout, Stderr []byte
 	DurationMs     int64
+	TimedOut       bool
+	Truncated      bool
 }
 
 type SandboxSpec struct {

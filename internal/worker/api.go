@@ -19,12 +19,23 @@ const (
 	HeaderDeadlineUnixNano  = "X-Aegis-Deadline-Unix-Nano"
 )
 
+var ErrInsufficientStorage = errors.New("worker storage has less than 2 GiB free")
+
 type RPCMeta struct {
 	OperationID       string `json:"op_id"`
 	ActorUID          string `json:"actor_uid"`
 	Epoch             uint64 `json:"epoch"`
 	WorkerIncarnation string `json:"worker_incarnation"`
 	DeadlineUnixNano  int64  `json:"deadline_unix_nano"`
+}
+
+type RPCStatusError struct {
+	Status int
+	Body   string
+}
+
+func (e *RPCStatusError) Error() string {
+	return fmt.Sprintf("worker RPC HTTP %d: %s", e.Status, e.Body)
 }
 
 func ValidateMeta(r *http.Request, m RPCMeta, inc string) (int, error) {
@@ -124,6 +135,10 @@ type RestoreResp struct {
 	StageMs    map[string]int64   `json:"stage_ms,omitempty"`
 }
 type DestroyReq struct{ RPCMeta }
+type PermanentDestroyReq struct {
+	RPCMeta
+	Permanent bool `json:"permanent"`
+}
 type GCLocalReq struct {
 	SubvolPath     string `json:"subvol_path,omitempty"`
 	CheckpointPath string `json:"checkpoint_path,omitempty"`

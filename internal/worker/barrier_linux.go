@@ -53,6 +53,9 @@ func (d *RunscDriver) Suspend(ctx context.Context, h core.SandboxHandle, dir cor
 			return zero, fmt.Errorf("%s: %w", p, os.ErrExist)
 		}
 	}
+	if err = checkFreeSpace(filepath.Dir(dir.CheckpointPath)); err != nil {
+		return zero, err
+	}
 	drained := h.EgressAdminURL != ""
 	if drained {
 		if err = DrainEgressAdmin(ctx, h.EgressAdminURL, d.cfg.DrainTimeout); err != nil {
