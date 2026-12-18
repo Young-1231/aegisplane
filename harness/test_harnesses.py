@@ -446,7 +446,7 @@ def run_live_pg_e2e(pg_dsn: str) -> None:
                     return json.loads(line)
 
                 assert mcp_rpc(1, "initialize", {})["result"]["serverInfo"]["name"] == "aegisplane-sandbox"
-                assert len(mcp_rpc(2, "tools/list")["result"]["tools"]) == len(aegis_mcp.TOOLS)
+                assert len(mcp_rpc(2, "tools/list")["result"]["tools"]) == len(TOOLS)
 
                 created = json.loads(
                     mcp_rpc(3, "tools/call", {"name": "sandbox_create", "arguments": {}})["result"]["content"][0]["text"]
