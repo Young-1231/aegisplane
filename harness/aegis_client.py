@@ -49,6 +49,8 @@ class AegisClient:
         base_url: str | None = None,
         traceparent: str | None = None,
         raw_response: bool = False,
+        raw_request: bool = False,
+        request_timeout: float | None = None,
     ) -> tuple[int, dict[str, str], Any]:
         url = (base_url or self.control_url) + path
         data = None
@@ -57,11 +59,11 @@ class AegisClient:
             "traceparent": traceparent or new_traceparent(),
         }
         if body is not None:
-            data = json.dumps(body).encode("utf-8")
-            headers["Content-Type"] = "application/json"
+            data = body if raw_request else json.dumps(body).encode("utf-8")
+            headers["Content-Type"] = "application/x-tar" if raw_request else "application/json"
         req = urllib.request.Request(url, data=data, headers=headers, method=method)
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            with urllib.request.urlopen(req, timeout=request_timeout or self.timeout) as resp:
                 raw = resp.read()
                 resp_headers = {k.lower(): v for k, v in resp.headers.items()}
                 if raw_response:
@@ -90,6 +92,10 @@ class AegisClient:
         _, _, data = self._request("GET", f"/v1/actors/{actor_uid}", traceparent=traceparent)
         return data
 
+    def list_actors(self, traceparent: str | None = None) -> list[dict[str, Any]]:
+        _, _, data = self._request("GET", "/v1/actors", traceparent=traceparent)
+        return data
+
     def exec(
         self,
         actor_uid: str,
@@ -99,11 +105,14 @@ class AegisClient:
     ) -> dict[str, Any]:
         if not argv:
             raise ValueError("argv must be non-empty")
+        if timeout_ms < 1 or timeout_ms > 60_000:
+            raise ValueError("timeout_ms must be between 1 and 60000")
         _, headers, data = self._request(
             "POST",
             f"/v1/actors/{actor_uid}/exec",
             {"Argv": argv, "TimeoutMs": timeout_ms},
             traceparent=traceparent,
+            request_timeout=timeout_ms / 1000 + max(self.timeout, 30.0),
         )
         stdout = base64.b64decode(data.get("Stdout") or "").decode("utf-8", errors="replace")
         stderr = base64.b64decode(data.get("Stderr") or "").decode("utf-8", errors="replace")
@@ -111,8 +120,29 @@ class AegisClient:
             "exit_code": int(data.get("ExitCode", 0)),
             "stdout": stdout,
             "stderr": stderr,
+            "timed_out": bool(data.get("TimedOut", False)),
+            "truncated": bool(data.get("Truncated", False)),
             "wake_tier": headers.get("x-aegis-wake-tier", "HOT"),
         }
+
+    def upload_repo(self, actor_uid: str, archive: bytes, traceparent: str | None = None) -> dict[str, Any]:
+        _, _, data = self._request(
+            "PUT",
+            f"/v1/actors/{actor_uid}/repo",
+            archive,
+            traceparent=traceparent,
+            raw_request=True,
+        )
+        return data
+
+    def diff(self, actor_uid: str, traceparent: str | None = None) -> bytes:
+        _, _, raw = self._request(
+            "GET",
+            f"/v1/actors/{actor_uid}/diff",
+            traceparent=traceparent,
+            raw_response=True,
+        )
+        return raw
 
     def suspend(self, actor_uid: str, traceparent: str | None = None) -> dict[str, Any]:
         _, _, data = self._request("POST", f"/v1/actors/{actor_uid}/suspend", traceparent=traceparent)

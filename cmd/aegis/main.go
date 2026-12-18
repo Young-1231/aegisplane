@@ -38,6 +38,10 @@ func main() {
 func run(ctx context.Context, args []string) error {
 	if len(args) > 0 {
 		switch args[0] {
+		case "session":
+			return runSession(ctx, args[1:])
+		case "run":
+			return runAgent(ctx, args[1:])
 		case "replay":
 			fs := flag.NewFlagSet("replay", flag.ContinueOnError)
 			dsn := fs.String("pg-dsn", "", "PostgreSQL DSN")
@@ -67,7 +71,7 @@ func run(ctx context.Context, args []string) error {
 	dsn := fs.String("pg-dsn", "", "PostgreSQL DSN")
 	migrate := fs.Bool("migrate", false, "apply database migrations")
 	v0 := fs.String("vllm0", "http://127.0.0.1:8000", "first vLLM backend")
-	v1 := fs.String("vllm1", "http://127.0.0.1:8001", "second vLLM backend")
+	v1 := fs.String("vllm1", "http://127.0.0.1:8001", "second vLLM backend, empty for single-GPU mode")
 	totalBlocks := fs.Int("total-blocks", 0, "configured vLLM KV blocks per backend when /metrics exposes only usage_perc")
 	treeAware := fs.Bool("tree-aware", true, "enable shared-prefix tree KV accounting")
 	routerURL := fs.String("router-url", "", "router notification base URL")
@@ -101,6 +105,7 @@ func run(ctx context.Context, args []string) error {
 	adminListen := fs.String("admin-listen", "127.0.0.1:0", "egress admin address, empty disables")
 	controlURL := fs.String("control-url", "", "control base URL")
 	leaderElect := fs.Bool("leader-elect", true, "elect a single control background leader via PG advisory lock")
+	autoHibernate := fs.Bool("auto-hibernate", true, "automatically suspend idle actors")
 	minDwell := fs.Duration("hib-min-dwell", 60*time.Second, "minimum idle dwell")
 	cooldown := fs.Duration("hib-cooldown", 120*time.Second, "hibernate cooldown")
 	var objectCfg objstore.Config
@@ -144,6 +149,10 @@ func run(ctx context.Context, args []string) error {
 	var listener net.Listener
 	switch *mode {
 	case "worker":
+		if *uid > math.MaxUint32 {
+			return errors.New("invalid -uds-uid")
+		}
+		cfg.UDSUID, cfg.UDSGID = int(*uid), int(*uid)
 		driver, err := worker.NewRunscDriver(cfg)
 		if err != nil {
 			return err
@@ -159,10 +168,7 @@ func run(ctx context.Context, args []string) error {
 				return err
 			}
 		}
-		if *uid > math.MaxUint32 {
-			return errors.New("invalid -uds-uid")
-		}
-		ws := worker.NewServer(worker.ServerConfig{WorkerID: *workerID, Endpoint: endpoint, Incarnation: core.NewActorUID().String(), RuntimeFingerprint: cfg.RuntimeFingerprint, OpsDir: *opsDir, BtrfsRoot: cfg.BtrfsRoot, CheckpointRoot: cfg.CheckpointRoot, UDSRoot: "/run/aegis", EgressBin: bin, PGDSN: *dsn, CapSecret: *capSecret, EgressPolicyFile: *policyFile, VaultFile: *vaultFile, UDSUID: int(*uid), AllowLoopbackUpstream: *loopback, Driver: driver, Store: st, ObjStore: objectStore, Metrics: metrics})
+		ws := worker.NewServer(worker.ServerConfig{WorkerID: *workerID, Endpoint: endpoint, Incarnation: core.NewActorUID().String(), RuntimeFingerprint: cfg.RuntimeFingerprint, OpsDir: *opsDir, BtrfsRoot: cfg.BtrfsRoot, CheckpointRoot: cfg.CheckpointRoot, UDSRoot: "/run/aegis", EgressBin: bin, PGDSN: *dsn, CapSecret: *capSecret, EgressPolicyFile: *policyFile, VaultFile: *vaultFile, UDSUID: int(*uid), UDSGID: int(*uid), AllowLoopbackUpstream: *loopback, Driver: driver, Store: st, ObjStore: objectStore, Metrics: metrics})
 		handler = ws.Handler()
 		backgrounds = append(backgrounds, ws.RunHeartbeat)
 	case "control":
@@ -173,11 +179,14 @@ func run(ctx context.Context, args []string) error {
 		handler = cs.Handler()
 		runLoops := func(loopCtx context.Context) error {
 			g, gctx := errgroup.WithContext(loopCtx)
-			for _, fn := range []func(context.Context) error{
+			loops := []func(context.Context) error{
 				control.NewReconciler(cs).Run,
 				control.NewGCWorker(st, objectStore, cs.HTTPClient, *interval, 16).Run,
-				control.NewHibernateLoop(cs, *minDwell, *cooldown).Run,
-			} {
+			}
+			if *autoHibernate {
+				loops = append(loops, control.NewHibernateLoop(cs, *minDwell, *cooldown).Run)
+			}
+			for _, fn := range loops {
 				g.Go(func() error {
 					err := fn(gctx)
 					if errors.Is(err, context.Canceled) {
@@ -200,7 +209,9 @@ func run(ctx context.Context, args []string) error {
 	case "router":
 		backends := [2]core.InferenceBackend{}
 		for i, url := range []string{*v0, *v1} {
-			backends[i] = &router.VLLMBackend{Backend: core.BackendID(i), BaseURL: url, Client: http.DefaultClient, TotalBlocks: *totalBlocks}
+			if url != "" {
+				backends[i] = &router.VLLMBackend{Backend: core.BackendID(i), BaseURL: url, Client: http.DefaultClient, TotalBlocks: *totalBlocks}
+			}
 		}
 		policy := router.DefaultPolicy()
 		trie := router.NewPrefixTrie()

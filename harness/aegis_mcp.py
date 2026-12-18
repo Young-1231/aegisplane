@@ -19,6 +19,11 @@ SERVER_INFO = {"name": "aegisplane-sandbox", "version": "0.1.0"}
 
 TOOLS: list[dict[str, Any]] = [
     {
+        "name": "sandbox_list",
+        "description": "List actors owned by the configured tenant.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
         "name": "sandbox_create",
         "description": "Create an isolated stateful AegisPlane sandbox actor (gVisor + btrfs).",
         "inputSchema": {
@@ -45,6 +50,15 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "sandbox_suspend",
         "description": "Checkpoint live sandbox memory + btrfs workspace to WARM_LOCAL / COLD_REMOTE S3.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"actor_uid": {"type": "string"}},
+            "required": ["actor_uid"],
+        },
+    },
+    {
+        "name": "sandbox_diff",
+        "description": "Export the patch against the protected repository upload baseline.",
         "inputSchema": {
             "type": "object",
             "properties": {"actor_uid": {"type": "string"}},
@@ -135,6 +149,8 @@ class AegisMCPServer:
         self.client = client
 
     def _call_tool(self, name: str, args: dict[str, Any]) -> Any:
+        if name == "sandbox_list":
+            return self.client.list_actors()
         if name == "sandbox_create":
             return self.client.create_actor(lineage_root_id=args.get("lineage_root_id"))
         if name == "sandbox_exec":
@@ -150,6 +166,8 @@ class AegisMCPServer:
             )
         if name == "sandbox_suspend":
             return self.client.suspend(args["actor_uid"])
+        if name == "sandbox_diff":
+            return self.client.diff(args["actor_uid"]).decode("utf-8", errors="replace")
         if name == "sandbox_restore":
             return self.client.restore(args["actor_uid"], force_remote=bool(args.get("force_remote", False)))
         if name == "sandbox_fork":
