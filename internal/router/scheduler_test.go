@@ -202,3 +202,18 @@ func TestFI08GPUFailoverPreservesBooked(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestBackendSampleRecoversDownState(t *testing.T) {
+	cfg := DefaultPolicy()
+	backend := NewReplayBackend(0, 900, 1000, []byte("data: [DONE]\n\n"))
+	s := NewScheduler(NewPrefixTrie(), NewRoomCache(cfg.HeadroomFrac), [2]core.InferenceBackend{backend, nil}, cfg)
+	s.OnBackendSample(0, 900, 1000, time.Now())
+	s.OnBackendFailure(0, time.Now())
+	if !s.room.Snapshot(0).Down {
+		t.Fatal("failed backend remained available")
+	}
+	s.OnBackendSample(0, 900, 1000, time.Now().Add(time.Second))
+	if s.room.Snapshot(0).Down || s.room.Snapshot(0).FreeBlocks != 900 {
+		t.Fatalf("healthy sample did not restore backend: %+v", s.room.Snapshot(0))
+	}
+}

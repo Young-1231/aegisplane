@@ -76,6 +76,11 @@ type Scheduler struct {
 }
 
 func NewScheduler(trie *PrefixTrie, room *RoomCache, backends [2]core.InferenceBackend, cfg Policy) *Scheduler {
+	for i, backend := range backends {
+		if backend == nil {
+			room.MarkDown(core.BackendID(i), true)
+		}
+	}
 	return &Scheduler{trie: trie, room: room, backends: backends, cfg: cfg, primary: make(map[lineageKey]core.BackendID), groups: make(map[core.ForkGroupID]*groupState), actors: make(map[core.ActorUID]*actorState)}
 }
 
@@ -423,6 +428,9 @@ func (s *Scheduler) OnBackendFailure(be core.BackendID, now time.Time) FailoverD
 	s.trie.WipeBackendResident(be)
 	defer s.refreshRoom()
 	peer := 1 - be
+	if s.backends[peer] == nil {
+		return FailoverDecision{}
+	}
 	r := s.room.Snapshot(peer)
 	for _, a := range s.actors {
 		if a.backend == be && a.stopBackend != nil {

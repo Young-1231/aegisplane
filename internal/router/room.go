@@ -34,13 +34,11 @@ func (c *RoomCache) Sample(be core.BackendID, free, total int, trieVersion uint6
 	}
 	r := &c.rooms[be]
 	prev := r.Util
+	r.Down = false
 	r.FreeBlocks = free
 	r.TotalBlocks = total
 	r.Reserved = max(0, int(math.Ceil(c.headroomFrac*float64(total))))
 	r.Util = float64(total-free) / float64(total)
-	if r.Down {
-		r.FreeBlocks = 0
-	}
 	c.gen++
 	r.Gen = c.gen
 	r.TrieVersion = trieVersion

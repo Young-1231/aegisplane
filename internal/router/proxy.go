@@ -140,10 +140,18 @@ type Proxy struct {
 	epochs          map[core.ActorUID]core.Epoch
 	transportErrors [2]int
 	telemetry       [2]QueueTelemetry
+	chatAdmission   chan struct{}
+	chatRequests    map[uint64]chatRequest
+	chatRequestID   uint64
+}
+
+type chatRequest struct {
+	backend core.BackendID
+	cancel  context.CancelFunc
 }
 
 func NewProxy(s *Scheduler, secrets map[core.TenantID][]byte, controlURL string) *Proxy {
-	return &Proxy{Scheduler: s, TenantSecrets: secrets, ControlURL: controlURL, epochs: make(map[core.ActorUID]core.Epoch), client: http.Client{Timeout: 5 * time.Second}}
+	return &Proxy{Scheduler: s, TenantSecrets: secrets, ControlURL: controlURL, epochs: make(map[core.ActorUID]core.Epoch), client: http.Client{Timeout: 5 * time.Second}, chatAdmission: make(chan struct{}, 1), chatRequests: make(map[uint64]chatRequest)}
 }
 
 type completion struct {
@@ -173,20 +181,142 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "GET /readyz":
 		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
 		defer cancel()
+		ready := false
 		for _, b := range p.Scheduler.backends {
-			if p.Scheduler.room.Snapshot(b.ID()).Down || b.Health(ctx) != nil {
-				http.Error(w, core.ErrBackendDown.Error(), 503)
-				return
+			if b != nil && !p.Scheduler.room.Snapshot(b.ID()).Down && b.Health(ctx) == nil {
+				ready = true
 			}
+		}
+		if !ready {
+			http.Error(w, core.ErrBackendDown.Error(), 503)
+			return
 		}
 		w.WriteHeader(http.StatusOK)
 	case "POST /v1/completions":
 		p.completions(w, r)
+	case "POST /v1/chat/completions":
+		p.chatCompletions(w, r)
 	case "POST /sicp/lease-rotated", "POST /sicp/sandbox-state":
 		p.state(w, r)
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+func (p *Proxy) chatCompletions(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 16<<20))
+	if err != nil {
+		http.Error(w, "request too large", http.StatusRequestEntityTooLarge)
+		return
+	}
+	var input struct {
+		Model    string          `json:"model"`
+		Messages json.RawMessage `json:"messages"`
+		Stream   *bool           `json:"stream"`
+		N        *int            `json:"n"`
+	}
+	if json.Unmarshal(body, &input) != nil || input.Model == "" || len(input.Messages) == 0 || string(input.Messages) == "null" || (input.Stream != nil && *input.Stream) || (input.N != nil && *input.N != 1) {
+		http.Error(w, "only stream=false and n=1 chat completions are supported", http.StatusBadRequest)
+		return
+	}
+	var backend core.InferenceBackend
+	for _, candidate := range p.Scheduler.backends {
+		if candidate != nil && !p.Scheduler.room.Snapshot(candidate.ID()).Down {
+			backend = candidate
+			break
+		}
+	}
+	if backend == nil {
+		backendUnavailable(w)
+		return
+	}
+	select {
+	case p.chatAdmission <- struct{}{}:
+		defer func() { <-p.chatAdmission }()
+	default:
+		w.Header().Set("Retry-After", "1")
+		http.Error(w, "chat completion already in progress", http.StatusServiceUnavailable)
+		return
+	}
+	vllm, ok := backend.(*VLLMBackend)
+	if !ok {
+		http.Error(w, "chat completions are unsupported by this backend", http.StatusNotImplemented)
+		return
+	}
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+	p.mu.Lock()
+	p.chatRequestID++
+	requestID := p.chatRequestID
+	p.chatRequests[requestID] = chatRequest{backend: backend.ID(), cancel: cancel}
+	if p.Scheduler.room.Snapshot(backend.ID()).Down {
+		delete(p.chatRequests, requestID)
+		p.mu.Unlock()
+		backendUnavailable(w)
+		return
+	}
+	p.mu.Unlock()
+	defer func() {
+		p.mu.Lock()
+		delete(p.chatRequests, requestID)
+		p.mu.Unlock()
+	}()
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, vllm.BaseURL+"/v1/chat/completions", bytes.NewReader(body))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	request.Header.Set("Content-Type", "application/json")
+	client := vllm.Client
+	if client == nil {
+		client = http.DefaultClient
+	}
+	response, err := client.Do(request)
+	if err != nil {
+		p.transport(backend.ID(), false, errors.Is(err, syscall.ECONNREFUSED))
+		backendUnavailable(w)
+		return
+	}
+	defer response.Body.Close()
+	if response.StatusCode/100 != 2 {
+		p.transport(backend.ID(), false, false)
+		if response.StatusCode >= 500 {
+			backendUnavailable(w)
+			return
+		}
+		http.Error(w, "chat backend request failed", http.StatusBadGateway)
+		return
+	}
+	data, err := io.ReadAll(io.LimitReader(response.Body, (16<<20)+1))
+	if err != nil {
+		if r.Context().Err() == nil {
+			p.transport(backend.ID(), false, false)
+			backendUnavailable(w)
+		}
+		return
+	}
+	if len(data) > 16<<20 {
+		http.Error(w, "chat backend response exceeds 16 MiB", http.StatusBadGateway)
+		return
+	}
+	p.transport(backend.ID(), true, false)
+	for key, values := range response.Header {
+		if key == "Content-Length" || key == "Connection" {
+			continue
+		}
+		for _, value := range values {
+			w.Header().Add(key, value)
+		}
+	}
+	w.WriteHeader(response.StatusCode)
+	_, _ = w.Write(data)
+}
+
+func backendUnavailable(w http.ResponseWriter) {
+	w.Header().Set("Retry-After", "2")
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusServiceUnavailable)
+	_, _ = io.WriteString(w, `{"error":{"message":"backend unavailable","type":"backend_unavailable","code":"backend_unavailable"}}`)
 }
 
 func (p *Proxy) state(w http.ResponseWriter, r *http.Request) {
@@ -426,32 +556,51 @@ func (p *Proxy) forward(w http.ResponseWriter, parent context.Context, in comple
 
 func (p *Proxy) transport(be core.BackendID, success, immediate bool) {
 	p.mu.Lock()
-	defer p.mu.Unlock()
 	if success {
 		p.transportErrors[be] = 0
+		p.mu.Unlock()
 		return
 	}
 	p.transportErrors[be]++
-	if immediate || p.transportErrors[be] == 3 {
-		p.Scheduler.OnBackendFailure(be, time.Now())
+	down := immediate || p.transportErrors[be] == 3
+	p.mu.Unlock()
+	if down {
+		p.backendFailure(be, time.Now())
 	}
+}
+
+func (p *Proxy) backendFailure(be core.BackendID, now time.Time) {
+	p.Scheduler.OnBackendFailure(be, now)
+	p.mu.Lock()
+	for _, request := range p.chatRequests {
+		if request.backend == be {
+			request.cancel()
+		}
+	}
+	p.mu.Unlock()
 }
 
 // Run samples both workers independently so a stalled GPU cannot delay its peer.
 func (p *Proxy) Run(ctx context.Context) {
 	var wg sync.WaitGroup
 	for _, b := range p.Scheduler.backends {
+		if b == nil {
+			continue
+		}
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			tick := time.NewTicker(250 * time.Millisecond)
+			tick := time.NewTicker(500 * time.Millisecond)
 			defer tick.Stop()
 			failures := 0
 			for ctx.Err() == nil {
-				sample, cancel := context.WithTimeout(ctx, 250*time.Millisecond)
+				sample, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
 				err := b.Health(sample)
 				if err == nil {
 					failures = 0
+					p.mu.Lock()
+					p.transportErrors[b.ID()] = 0
+					p.mu.Unlock()
 					free, total, e := b.FreeBlocks(sample)
 					if e == nil {
 						p.Scheduler.OnBackendSample(b.ID(), free, total, time.Now())
@@ -461,7 +610,7 @@ func (p *Proxy) Run(ctx context.Context) {
 				} else if ctx.Err() == nil {
 					failures++
 					if failures == 2 {
-						p.Scheduler.OnBackendFailure(b.ID(), time.Now())
+						p.backendFailure(b.ID(), time.Now())
 					}
 				}
 				if v, ok := b.(*VLLMBackend); ok {
