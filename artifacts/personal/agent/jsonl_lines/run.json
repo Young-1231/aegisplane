@@ -1,0 +1,13 @@
+{
+  "actor_uid": "9acf654c-06b9-4f71-82cb-f0614e12fb4f",
+  "model": "aegis-coder",
+  "task": "Fix JSONL parsing so blank lines are ignored and malformed-record errors report the physical source line number. Make both tests pass.",
+  "started_at": "2026-12-18T10:51:48.713699Z",
+  "finished_at": "2026-12-18T10:52:53.983002Z",
+  "model_calls": 14,
+  "tool_calls": 12,
+  "verification": "passed",
+  "verified": true,
+  "status": "completed",
+  "output_dir": "/private/var/folders/gy/0w5pjg6n3nd1ty1g19_x9mv80000gn/T/aegis-agent-uocsv2uv/.aegis-run-9acf654c-06b9-4f71-82cb-f0614e12fb4f"
+}

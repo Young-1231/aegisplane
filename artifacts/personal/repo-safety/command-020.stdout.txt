@@ -1,0 +1,33 @@
+diff --git a/binary.bin b/binary.bin
+index f4848a14d18cecec93384f3e9e457a595f803220..7ec37343153d6bfeb868afa71faec817d38689bf 100644
+GIT binary patch
+literal 4
+LcmZQzWcd#O0S*BL
+
+literal 4
+LcmZQzWd08T0So~I
+
+diff --git a/guest added.txt b/guest added.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..d5f7fc3f74f7dec08280f370a975b112e8f60818
+--- /dev/null
++++ b/guest added.txt	
+@@ -0,0 +1 @@
++added
+diff --git a/modified.txt b/modified.txt
+index 294186e497a23bf3fbfde12aacc7f720f668fe9a..a2b8769817fb471579b6a5afac9c5904cddfb133 100644
+--- a/modified.txt
++++ b/modified.txt
+@@ -1 +1 @@
+-after
++guest change
+diff --git a/run.sh b/run.sh
+old mode 100644
+new mode 100755
+diff --git a/space name.txt b/space name.txt
+deleted file mode 100644
+index 9495c3c5a31810439c36d49aad161b7f3db75d09..0000000000000000000000000000000000000000
+--- a/space name.txt	
++++ /dev/null
+@@ -1 +0,0 @@
+-space

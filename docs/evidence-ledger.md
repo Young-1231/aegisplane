@@ -1,6 +1,19 @@
 # Evidence Ledger (Single Source of Truth)
 
-Every performance figure, fault-injection claim, and isolation invariant in `AegisPlane-Fork` maps 1-to-1 to a raw, checksummed artifact collected on real Linux cloud hardware and a real NVIDIA A800 80GB GPU.
+The historical performance figures, fault-injection claims, and isolation invariants below map to raw, checksummed artifacts from the named Linux cloud and NVIDIA A800 environments. They do not establish results for the personal single-GPU deployment path added in this implementation pass.
+
+## Personal Single-GPU Path Evidence (`artifacts/personal/`)
+
+Verified end-to-end on **Alibaba Cloud ECS (`ecs.u1-c1m4.xlarge`, 4 vCPU / 16 GiB RAM, Ubuntu 24.04 Linux 6.8, 40 GiB `btrfs`, `gVisor runsc release-20250210.0`, PostgreSQL 16)** paired with **1× NVIDIA RTX 4090 24GB (`vLLM`, `Qwen/Qwen3.5-9B` FP8, `--language-model-only`, Triton GDN prefill backend, `qwen3_coder` tool parser, `max_model_len=16384`)** over a persistent reverse SSH tunnel (`127.0.0.1:8000`). Historical dual-node KVM and A800 numbers below remain strictly scoped to their respective environments.
+
+Verify checksums with `for d in lifecycle agent repo-safety gpu-outage; do (cd artifacts/personal/$d && shasum -a 256 -c SHA256SUMS.txt); done`.
+
+| Scenario | Verified Result | Evidence Directory |
+| :--- | :--- | :--- |
+| **1. `lifecycle`** | All 8 `aegis session` subcommands PASS; 5× real `gVisor runsc` suspend/resume preserving dirty file SHA-256, guest PID, and in-memory Unix-socket nonce; Control `systemctl restart` recovery; guest process-group timeout kill (`SIGTERM→SIGKILL→124`); `destroy --wait` zero leaked btrfs/runsc/checkpoint/ops | `artifacts/personal/lifecycle/` |
+| **2. `agent` (`Qwen3.5-9B`)** | Real `aegis run` with `Qwen/Qwen3.5-9B` FP8 autonomously fixed all 3 bugfix repositories (`explicit_false`, `query_pairs`, `jsonl_lines`), exported `change.patch` + `run.json` + `trace.jsonl` without mutating the source repo, and passed clean-copy `git apply` + local `pytest 9.2.0` | `artifacts/personal/agent/` |
+| **3. `repo-safety`** | Dirty worktree, spaces, binary file, executable mode, `.env`/oversize skip list; 6/6 hostile archives (`traversal`, `absolute`, `symlink`, `hardlink`, `duplicate`, `oversize >8MiB`) rejected `400/413` with untouched host canary; protected-baseline diff unaffected by guest `.git/HEAD` tampering | `artifacts/personal/repo-safety/` |
+| **4. `gpu-outage`** | Mid-flight reverse-tunnel sever: in-flight `/v1/chat/completions` failed `<10s` with `503 backend_unavailable`, new requests got `503` + `Retry-After`, all 6 Control session ops stayed healthy during outage; after tunnel auto-reconnect, Router cleared `Down` and returned `200 OK` in `1.613s` and resumed the same session | `artifacts/personal/gpu-outage/` |
 
 ---
 

@@ -2,14 +2,14 @@
 
 [![CI](https://github.com/Young-1231/aegisplane/actions/workflows/ci.yml/badge.svg)](https://github.com/Young-1231/aegisplane/actions/workflows/ci.yml)
 
-A narrow, production-grade **multi-tenant cloud runtime for long-lived stateful agents** (Personal Agents & Coding Agents), written in Go (`~8.0k` non-test LoC, exact 2 core interfaces: `core.SandboxDriver` and `core.InferenceBackend`).
+A Go runtime for long-lived stateful agents and isolated coding sessions (`~8.0k` non-test LoC, with two core interfaces: `core.SandboxDriver` and `core.InferenceBackend`).
 
 `AegisPlane-Fork` combines:
 1. **Durable Stateful Sandbox & Tiered Lifecycle** (`gVisor runsc` + `btrfs` depth-1 CoW + PostgreSQL 16 Active-Active Control with session advisory-lock leader election + S3 `WARM_LOCAL` / `COLD_REMOTE` checkpointing)
 2. **Zero-Credential UDS Egress Fencing** (`SO_PEERCRED` + 5-tuple HMAC capability + anti-SSRF + host-side Vault injection + streaming/header/encoding-variant redaction + `OPAQUE -> 409 AMBIGUOUS_HALT`)
 3. **Inference-Aware Co-Scheduling** (16-token PrefixTrie logical KV accounting, `Promote`-coupled in-flight SSE cancellation, `vLLM /metrics` `W_q`-driven hysteresis hibernation + `<tool_call>` pre-wake)
 
-Every claim in this repository is backed by raw checksummed artifacts collected on **Alibaba Cloud dual-node KVM (`2 × ecs.g9i.2xlarge`, Linux 6.8, NVMe `btrfs`, `gVisor`, PG 16.16, S3)** and **NVIDIA A800 80GB PCIe (dual `vLLM 0.35.0`)**. See [`docs/evidence-ledger.md`](docs/evidence-ledger.md).
+The historical dual-node KVM and A800 measurements refer only to the environments listed in [`docs/evidence-ledger.md`](docs/evidence-ledger.md). The personal single-GPU CLI path has verified end-to-end acceptance evidence on **Alibaba Cloud ECS (`ecs.u1-c1m4.xlarge`, Linux 6.8, `btrfs`, `gVisor runsc release-20250210.0`, PG 16) + RTX 4090 (`Qwen/Qwen3.5-9B` FP8 via `vLLM` over reverse SSH tunnel)** in `artifacts/personal/`.
 
 ---
 
@@ -69,6 +69,24 @@ flowchart LR
 - **Personal Agent Harness (`harness/personal_agent.py`)**: Long-lived stateful session manager (`session_id -> actor_uid` persistence → idle hibernation → `/sicp/tool-imminent` pre-wake → transparent auto-wake exec → `READ`/`COMMIT` phase-scoped capabilities).
 - **Live E2E Suite (`make test-harness`)**: Runs in GitHub Actions CI against real `bin/aegis -mode=control`, `PostgreSQL 16`, and `bin/aegis -mode=router`.
 
+## Personal Single-GPU Coding Runtime
+
+The CLI provides explicit session lifecycle commands and a serial tool-calling loop. For local use, expose the loopback-only Control and Router endpoints through SSH, then set `AEGIS_CONTROL_URL`, `AEGIS_ROUTER_URL`, and `AEGIS_TENANT`.
+
+```bash
+aegis session create --repo ./myrepo --json
+aegis session list --json
+aegis session exec <actor-uid> --timeout 10s -- python3 -m pytest -q
+aegis session diff <actor-uid> > change.patch
+aegis session suspend <actor-uid>
+aegis session resume <actor-uid>
+aegis session destroy <actor-uid> --wait
+
+aegis run --repo ./myrepo --task 'Fix the configuration merge bug' --verify 'python3 -m pytest -q'
+```
+
+`aegis run` writes `change.patch`, `run.json`, and `trace.jsonl` beside the source repository in a new `.aegis-run-<actor-uid>` directory. It does not apply the patch to the local checkout. The trace contains model messages and tool results, so use repositories without secrets when retaining it. The verified personal profile runs one `Qwen/Qwen3.5-9B` FP8 `vLLM` process on an RTX 4090 behind a loopback reverse SSH tunnel to the ECS Router (`-vllm1 ""`, single admitted chat request). See [`deploy/personal/README.md`](deploy/personal/README.md) for setup, and [`harness/test_personal_e2e.py`](harness/test_personal_e2e.py) for the 4 real-deployment acceptance checks (no mocks).
+
 ---
 
 ## Documentation
@@ -112,6 +130,6 @@ GOOS=linux GOARCH=amd64 go build -o bin/aegis-linux-amd64 ./cmd/aegis
 ```
 
 ## Explicit Non-Goals
-- **No app-layer Personal Agent features** (no IM bots, no Cron schedulers, no RAG/vector memory stores).
+- **No app-layer integrations** (no IM bots, no Cron schedulers, no RAG/vector memory stores).
 - **No Kubernetes CRD / etcd / NATS / OTel collector sprawl** — single static Go binary (`-mode=control|worker|egress|router|replay`).
 - **No external `LMCache` KV offload** (`0.4.x` ABI-incompatible with `vLLM 0.35.0`) and **no multi-GB `userfaultfd` / `btrfs send -p` incremental streaming** (documented explicitly as the >1–2 GiB scaling boundary in ADR-001).

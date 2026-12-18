@@ -1,0 +1,66 @@
+diff --git a/__pycache__/jsonl.cpython-312.pyc b/__pycache__/jsonl.cpython-312.pyc
+new file mode 100644
+index 0000000000000000000000000000000000000000..2167032bec679baf5c7c0c70e8a728ce07df1560
+GIT binary patch
+literal 832
+zcmZWnO-vI(6n?Wii`}xNl@dz`B$(EOUc`eQ1T~SA3nXwL@rP(g?M_ISrMu2-Q)sq^
+z7!Q(=zzq!=>q!k4JQ%Oy)eELEHX}Dr+#2e^;KiBRg#=%+^S<}<y`P==5{ZOC$a3t$
+z!fgcbQyPINZP4r%U=vI*kqxt8Do<b*Eu*x0AQPr?f_E$-fmHD|hlF<%=AnYT<G2r&
+zjGdD0wr!&AcE=3d9|gE4tcp@mebv%VQG^+=7+Oo{;3MnI|2du>_^j5Jf%Q-O>UMjw
+zKqFYYjzz5*NP;IfX^CY7=tQT0p08jp8hA{_SGK@ZeQd=7--+IWmpJI*<Hw2#75oU7
+zPzjdQyHG-DJar&PDQkAVKnBao$Y5IMIw=$v3C((hhnZ{VJsD(NV;;@Byd&$nq+oJv
+zF{i*a+sT@YM<-^cr!pkxm}Hz%hw|{PtX*tlb&<`dHI6;9<Z(=$65}CRa!$12SR$^H
+zr5uw#dr-<z?{LYX3(U>t$S@_YGc0@A7u{vv>1HV-b1j?p2!gy<wjqucsCPzIGW&hW
+zYUa)K>*-qR%Fe@D-_=9t(8kef*VE8OsveE6msiVce%<J4D5^e=>PBpRa&__reieQm
+zu3oP74t+Dy4P8<iU0}pkCV&6ZAlCCen*16~9s&}a{qFu}#p<2v#M=iu@sEl3i5-1!
+zV5HVP`YFC=Wd1Z%nRLVwVyF+Pn*+-3Kz!`1wtK06%+Nj?n!ss=$`{gF;2kst1R58|
+hQRv#DV-{_4gG#o%8Ws_UD2dPy=xkyg#ppTV`3of#vjYGC
+
+literal 0
+HcmV?d00001
+
+diff --git a/__pycache__/test_jsonl.cpython-312-pytest-7.4.4.pyc b/__pycache__/test_jsonl.cpython-312-pytest-7.4.4.pyc
+new file mode 100644
+index 0000000000000000000000000000000000000000..d381df5fc99df7be3d545cdebde0f43212ef22bf
+GIT binary patch
+literal 1689
+zcmcIk&2Jk;6rZ<Wwl_)Jv>XVk!7>VD+vdYbOWTN4AVIn1Sg97$YVDaMo2+-OnKg+W
+zTdJTJPQ6s>rGEe@T=+8(7Y;>8qe2gyaszy*loM}ey|$%R>ZzmMH}7lSym|AR_v_r8
+zOK^N~Ve#M!5c0PY@?nga;T>e25K1USqz-yET4vJ#(z5C{WEQ9Hpv8y^tzx~1I`bi^
+zm#Br*?Sf~Ys$kn5$eDJ)1@res5=YI^4tgpeHSr(*g^A#HFd!*%+31s#5kCNGP%{K-
+zQ9FcPV_@{5ZyYQUGBEq5_$5^_^w_s@ZZcD+Z|(pss5Lvr$;g8iQ?<Ju`^B7_%qJuE
+z8zL5_;_K2)ycCy?#XMg=y<&E39y715hynANoZ>ZWCe?U@ALLoQ!OzJ3Xz8idbFh{c
+zb?Hps3PDSDdOlBhD$<2qH<|l(9x0!{MZg^4UE&Y;n**auyxHyE{Bbp?Zq^2_dt7Z)
+zH`fQQgy2+NvV_K|!k!0b#@3bxy|u-qcK5m`+~W~b*{UdR%@a#%UiXCO4k}xj_NFJe
+zs-9;_6MYm}SLC`PH+$y-AsA0}fZLu>%G+K^uaNF%?QY6M>IYoT`^_MVe9qdunY0kJ
+zOwOX&Z*;;a4PzmlC_xV)-}S{_(ut^c^>?GB5k!6*w3saUBG_Rnf;{)R-Zf0(FF8-R
+zyyWjBycMKAJ8DNk9HeOR966(Q$P%ng3menIC)2`>Ovs|$%2LdP+M2+NBo#f*%BzP7
+zKM?Jp$yPC=WL2M2zrvMvS6<d)15-KhqcCOyOTheaH%>UC{C$k0o{IPy$piAjy8Fjl
+z_<pzU4lzDyDv}R%1a+Ik9+D?h9brFjPq`<~>G;J{_{lgKdE6jCChwb?IWl$Q!seCx
+z0qK$tNsS0N#MX8nS1HYrd7m7DXKnWisxXy}O>AN|UR`sqcX5p2I7ydPF<nHRlYvM&
+zJO~97(!Cc%9j5PH!|X@GKfq*p8HxN@7oI6lC;%lq6@GiKD?-GUz6n3>v>Ist2)$L4
+z5-Ug^kmsfIkILVdANPJ(cvjl@mw>(eym;xicdkAwUVCYx^irv`{!FNr_H?#p{%mg+
+zyct={G0f-DAQ${B;gt+{h{P4n4tba&g2yUZ80om`1iY#i+8RFkOd29ON4}`+;{%=*
+rKW!zn6R|t|8XDC57VjbX#{_^EgghkQ&HYKr|5*TE!O$^aS+D&cB|3NM
+
+literal 0
+HcmV?d00001
+
+diff --git a/jsonl.py b/jsonl.py
+index ad0cd9bc835335dffe5abbe2d9969dedddc65518..5eca72f2c85e8ad1bb8c74ecf9926d9f9b2ca273 100644
+--- a/jsonl.py
++++ b/jsonl.py
+@@ -2,11 +2,11 @@ import json
+ 
+ def parse_jsonl(text):
+     rows = []
+-    for line in text.splitlines():
++    for line_num, line in enumerate(text.splitlines(), 1):
+         if not line.strip():
+             continue
+         try:
+             rows.append(json.loads(line))
+         except json.JSONDecodeError as exc:
+-            raise ValueError(f'line {len(rows) + 1}: {exc.msg}') from exc
++            raise ValueError(f"line {line_num}: {exc.msg}") from exc
+     return rows

@@ -1,0 +1,1 @@
+worker RPC HTTP 413: {"error":"repository archive file exceeds 8 MiB or total exceeds 64 MiB: repository archive exceeds configured size limits"}

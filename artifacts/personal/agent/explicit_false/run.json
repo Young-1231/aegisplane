@@ -1,0 +1,13 @@
+{
+  "actor_uid": "2f2e1d1c-7180-4bae-8df4-a08b67bde904",
+  "model": "aegis-coder",
+  "task": "Fix config.merge so an explicitly supplied false value overrides the default. Keep the existing behavior for omitted keys and make both tests pass.",
+  "started_at": "2026-12-18T10:50:06.7626Z",
+  "finished_at": "2026-12-18T10:50:51.793092Z",
+  "model_calls": 13,
+  "tool_calls": 12,
+  "verification": "passed",
+  "verified": true,
+  "status": "completed",
+  "output_dir": "/private/var/folders/gy/0w5pjg6n3nd1ty1g19_x9mv80000gn/T/aegis-agent-uocsv2uv/.aegis-run-2f2e1d1c-7180-4bae-8df4-a08b67bde904"
+}

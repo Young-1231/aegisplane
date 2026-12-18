@@ -1,0 +1,7 @@
+diff --git a/outage.txt b/outage.txt
+index 180b47c18ba7e484fc0d7350bc6cad8ec3423ea0..a9db237a3f849462bc19f1272d4e2f0247083d66 100644
+--- a/outage.txt
++++ b/outage.txt
+@@ -1 +1,2 @@
+ baseline
++preserved

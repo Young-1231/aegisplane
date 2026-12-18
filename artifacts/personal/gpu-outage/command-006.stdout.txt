@@ -1,0 +1,1 @@
+{"actor":{"actor_uid":"d46a450c-72e1-4e7d-92db-40682750fa9c","backend":0,"epoch":1,"routing_id":"personal/d46a450c-72e1-4e7d-92db-40682750fa9c"},"manifest":{"sha256":"02cd4acd12f8c6be44ba55194294b42ff3c6406f163e75d6f45e6782c44f25f4","files":[{"path":"outage.txt","size":9,"mode":420,"sha256":"4b654bd1437066b13498661f3ca14774daf1066d072036beffaf06f0c014250e"}]},"skipped":null}

@@ -1,0 +1,12 @@
+F.                                                                       [100%]
+=================================== FAILURES ===================================
+____________________ test_explicit_false_overrides_default _____________________
+
+    def test_explicit_false_overrides_default():
+>       assert merge({'enabled': True}, {'enabled': False})['enabled'] is False
+E       assert True is False
+
+test_config.py:4: AssertionError
+=========================== short test summary info ============================
+FAILED test_config.py::test_explicit_false_overrides_default - assert True is...
+1 failed, 1 passed in 0.03s

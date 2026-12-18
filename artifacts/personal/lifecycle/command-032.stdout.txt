@@ -1,0 +1,1 @@
+{"manifest_id":"e47b420a-4514-4b43-aa52-27acb3724f26","size_bytes":1489781,"stage_ms":{"drain_ms":0,"local_checkpoint_ms":172},"suspend_ms":304}

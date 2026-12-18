@@ -1,0 +1,78 @@
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+___________________ test_error_reports_physical_line_number ____________________
+
+text = '{"a":1}\n\nnot-json\n'
+
+    def parse_jsonl(text):
+        rows = []
+        for line in text.splitlines():
+            if not line.strip():
+                continue
+            try:
+>               rows.append(json.loads(line))
+
+jsonl.py:9: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/json/__init__.py:346: in loads
+    return _default_decoder.decode(s)
+/usr/lib/python3.12/json/decoder.py:337: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.decoder.JSONDecoder object at 0x7ee215736360>, s = 'not-json'
+idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+            obj, end = self.scan_once(s, idx)
+        except StopIteration as err:
+>           raise JSONDecodeError("Expecting value", s, err.value) from None
+E           json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+/usr/lib/python3.12/json/decoder.py:355: JSONDecodeError
+
+The above exception was the direct cause of the following exception:
+
+    def test_error_reports_physical_line_number():
+        with pytest.raises(ValueError, match='line 3:'):
+>           parse_jsonl('{"a":1}\n\nnot-json\n')
+
+test_jsonl.py:9: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = '{"a":1}\n\nnot-json\n'
+
+    def parse_jsonl(text):
+        rows = []
+        for line in text.splitlines():
+            if not line.strip():
+                continue
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError as exc:
+>               raise ValueError(f'line {len(rows) + 1}: {exc.msg}') from exc
+E               ValueError: line 2: Expecting value
+
+jsonl.py:11: ValueError
+
+During handling of the above exception, another exception occurred:
+
+    def test_error_reports_physical_line_number():
+>       with pytest.raises(ValueError, match='line 3:'):
+E       AssertionError: Regex pattern did not match.
+E        Regex: 'line 3:'
+E        Input: 'line 2: Expecting value'
+
+test_jsonl.py:8: AssertionError
+=========================== short test summary info ============================
+FAILED test_jsonl.py::test_error_reports_physical_line_number - AssertionErro...
+1 failed, 1 passed in 0.09s

@@ -1,0 +1,3 @@
+session b5ccedd8-bac2-4d8a-a560-955e37d68cd2
+artifacts /private/var/folders/gy/0w5pjg6n3nd1ty1g19_x9mv80000gn/T/aegis-agent-uocsv2uv/.aegis-run-b5ccedd8-bac2-4d8a-a560-955e37d68cd2
+verification passed

@@ -1,0 +1,1 @@
+2026/12/18 18:50:54 ERROR aegis error="guest command exited with status 1"

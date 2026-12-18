@@ -1,0 +1,49 @@
+diff --git a/__pycache__/config.cpython-312.pyc b/__pycache__/config.cpython-312.pyc
+new file mode 100644
+index 0000000000000000000000000000000000000000..1583811994cf9d131f279e1ffe23dd8011e35744
+GIT binary patch
+literal 412
+zcmX@j%ge<80s^YpQ-IWCFb7I7Lg~*SCDR#F7+M&j7%CYxnUa~1l(7KW%s~7(0Z2?|
+zsA0&0=>zg%U^SFc%T&Xd1yYR$VDc^uu|UgWfacdS*Rs^G)G*aB+W^(}@USq{Fa<Mc
+zGWuyU-C{}3FQ~l5npu*XTdc`?iz6j9EwMDGr1%zRepzZ!QD#bN@h!HZ)MB96E#~Z0
+zpwhC$oYK@{R-j1=An;34zdXMvySN}RIaR+XwIE+VIX^EgGhGj4Y;I~%dTJ3jP%X$K
+z#il@_f#C+PXn$;HY<GNv+YK@K>G>1$FN>*vVqj#I>E!BQ?g+ghCf&i-QQXD-ff*?F
+zfLpM^_cKr<gP$fN*r=5ZMLa-m5hy5saoFVMr<CTT+7<BuxnNsB;y|s8jGviU7=^%U
+E0l(l@$N&HU
+
+literal 0
+HcmV?d00001
+
+diff --git a/__pycache__/test_config.cpython-312-pytest-7.4.4.pyc b/__pycache__/test_config.cpython-312-pytest-7.4.4.pyc
+new file mode 100644
+index 0000000000000000000000000000000000000000..42bf711950e193ead2c3ab634b9945634a70b132
+GIT binary patch
+literal 1443
+zcmcIkJ8#rL5Z?9kF61E|MG{byCI~kPj}TBm2nuL|Ql+}aa=h!v#6DZQK9Y-k5<>Y8
+zH2i^6ehMXuB5gqmDk>1yrDA4%zB>sdlp-tpo0)xlJKp)$UuI^e2()i=EBimee#fA0
+z#?TpTfb)qk!e~NTR9ho8LxYmkYS|P=jKoRZmJ7alOj-?Q0XDnTvwtATwnvqna<Rw5
+zA*VJjpb76_iQ)zYVAU99Moa<Cn4S#NU~~Znd$2)|mZYQ|(lbg!CIvF+_Rgxkv1L|i
+zM3mXMA~H^fGbYwJ<GHn0l9OR3|CvYYdCd829060$WG-uzkhPAiqFHlJFzExY`zu>o
+zHB)Ur!Z9Dx9==A8c8S;ARxWP`y9sAIZ~9ajvFy{M8!Pwn?gLLQ$8s6nbx-yUWkMgq
+z`o(M@B^QMr+wdfIZuA|2N2aD;=G}tJ!ViSH?uS8=_=4vm%+fp%Ts3_eL>zn6>?_R@
+zXYJQQWJ2BaqfDeh;q${h3EDvcBYj(4146&r@cv}*Xfk+M1r@>L$>52!A+2R>7fWjg
+znb?<k5b`xhAzRalhFLp`_g3?+TG26XABS<_M?oUFpS|Zo#EeUy@hIpdg}4ob_^t9O
+zzz1?}ZJk~6IkmP1u$F`fbsOn+@t?Yl$zPg<8eT%Prq--=#hSH8nsu0aC7Nw)3oPl5
+zz)L0?2zVjHG{OwREW#~-aqYz-glb+FxYL%r@b@{-$2DDoVdNXtbo0!*-1F7i6nB8Z
+zn^KM4PMj2RTdHXk?<iXEtGlsU$r<#$D)@nj3%D1fF69pU#2lvVRPxl9ODj)cs(qsO
+t(qDDac%EjglkgYfE)3yMM$QBLGAX6!gdCGoGXLA6^er7Yls?ld{{ZSqHdp`v
+
+literal 0
+HcmV?d00001
+
+diff --git a/config.py b/config.py
+index 21b70bff9d44b77e70b012fd50ccb05ed2369ea3..3683e894a463df1affdf9f8588828755b52e4e94 100644
+--- a/config.py
++++ b/config.py
+@@ -1,5 +1,5 @@
+ def merge(defaults, overrides):
+     result = defaults.copy()
+     for key, value in overrides.items():
+-        result[key] = value or defaults.get(key)
++        result[key] = value
+     return result

@@ -1,0 +1,22 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+____________________ test_repeated_query_keys_are_preserved ____________________
+
+    def test_repeated_query_keys_are_preserved():
+>       assert query_pairs('https://example.invalid/?tag=red&tag=blue') == [('tag', 'red'), ('tag', 'blue')]
+E       AssertionError: assert {'tag': 'blue'} == [('tag', 'red...tag', 'blue')]
+E         Use -v to get more diff
+
+test_query.py:4: AssertionError
+________________________ test_blank_value_is_preserved _________________________
+
+    def test_blank_value_is_preserved():
+>       assert query_pairs('https://example.invalid/?tag=') == [('tag', '')]
+E       AssertionError: assert {} == [('tag', '')]
+E         Use -v to get more diff
+
+test_query.py:7: AssertionError
+=========================== short test summary info ============================
+FAILED test_query.py::test_repeated_query_keys_are_preserved - AssertionError...
+FAILED test_query.py::test_blank_value_is_preserved - AssertionError: assert ...
+2 failed in 0.06s

@@ -1,0 +1,52 @@
+diff --git a/__pycache__/query.cpython-312.pyc b/__pycache__/query.cpython-312.pyc
+new file mode 100644
+index 0000000000000000000000000000000000000000..d604165503c7427b6528c10eca56a75e7222c0c9
+GIT binary patch
+literal 417
+zcmX@j%ge<81jYiY*=<1jF^B^LOi;#WDIjAyLkdF*V-7<uV-#a9Qxp>;Lkd$1Llko*
+zvnI<+kU~wSTbu=nMa8M{g~d6yI7*9hiVJcwOOhF(rhq6`AZ7;Q&rU#MIztIut^_0s
+z1~m+;p`uwVFfjz3!nlTMHPl_f44TY-A)1W01hZ393*wV<67#a-%Mx=+Q;Rj3i$Dez
+zflRo?T3DJ|R0&ka40035aD`tI`sMjW*~JBk$*KB9sRjA^U^RLLmAAOTtoVY&%%b8V
+zP}qPBDwYHi4Ged<MW#f|NS+*fT~y<usKySLE8LD3SR6kCB^mrQS#I$FEy&4C(gOzr
+z!UbSsRx%WE1C<qV0*PN7Ho5sJr8%i~MSMUm$VtT@#s_9bM#lRLI-gk>8J!rx>H*R!
+BSQ-ET
+
+literal 0
+HcmV?d00001
+
+diff --git a/__pycache__/test_query.cpython-312-pytest-7.4.4.pyc b/__pycache__/test_query.cpython-312-pytest-7.4.4.pyc
+new file mode 100644
+index 0000000000000000000000000000000000000000..348380ce14d9a5095c1270a4f843c3434f142da0
+GIT binary patch
+literal 2092
+zcmd5-OK;Oa5Z?78uRdt0kf>0l2q@H-q%EbTi10Wdl}mp>gk-tdZR^H~&92inA(0U3
+zf8fF&i26$q7m$ETd+C7_H$-kZF}scv3lJ3&MXc<3?9R;2j(0x4otVfW7*kX8)p?B2
+zXQ{+P8wkBs5MCjI2=-7JE3Vb_iiT0mD4STWXkMz8E~i1(k5D;744~O2w#+Xw$fkwG
+z*s}&@O*?R0#w&x!ilu?-@b*4I0<aD4pb(^Jw9)ZE?qH%3eMjqPZQRzX3kY@ew$9&#
+z(pQZ=BbG*-7;SwU6I1$ZYsUi%k_zRnYV2iVX~d5Q;y&WDiTJ8iBP%I|Lp9EmB|XN6
+z%R}L3k2;2YMyL3N&!`G#*x@*fGwih3j-+23trXPKAQ_Tv8!lFw8D5AJPDGlD=SIA3
+z#*t$F5-!Lgd_#CKyn07#A}hDqvUbBT;CG8fdg#;wj~3kezT>&1_#kw4N{o^ll5cqp
+zYH30TS?DlnY0QM(gdrEYxUZE;UEErnUkI8j7SBB&2>DW8N{bd>kbK$VR<4sTMYC%b
+zXR^FqL+D^5$+9FXlC1S79nL8WRe*Ji%gOa_R(Xir!=M>b9@-8Q({{!2Je$#gRs34u
+zFe=7j+1_fnUg*}jNO?Y3aB<n@yMDtX%GBQR{4K|`>rRb|tj(QmDkF%=M`~BsuRmtY
+zXJW?Q_F2sdZF(4ZPTdJ%rJE9Ca)&6vrKEBzsjMcI+mRAQyA!1tDNBnSzBJ0K(Vr_G
+z_^iqUr$UR6kzZ8jR83k4n&O61VSzd!C3e)jRodiG3Tg+8Le2ImVb>s{EG~Zv<OMo4
+zc2CaXd2j6YAU>){5|1Hpd^i(0cJLp<20#nIhVcVznEx4Un2F~6x3G~K!bX~8&J8xQ
+zo2|Lu!bS`ah)EP@5};M%vN0)1ykgUmT$JPrkVFTttDuWHb<ek;<*GK|QG?npPh9Vt
+zU?ZDmc)d4HjKBZ9Gd9?D*u~0;ObjRNl1y*bjsU0-VE}+afzbozh5#nRDUlw`u^H)O
+zs%DMqAlsA4Lv)eaK^?lExmWW^!=v|E0hZ(smd^tDs$+~#5jsL2(cCu!V;A>Q7(c<v
+F^*bJbvY`L~
+
+literal 0
+HcmV?d00001
+
+diff --git a/query.py b/query.py
+index 80a654e1c0070cc27ee6209268294d0b339e69e9..817859d23dafdf2601211c0afdf0b6319c03ae4b 100644
+--- a/query.py
++++ b/query.py
+@@ -1,4 +1,4 @@
+ from urllib.parse import parse_qsl, urlsplit
+ 
+ def query_pairs(url):
+-    return dict(parse_qsl(urlsplit(url).query))
++    return parse_qsl(urlsplit(url).query, keep_blank_values=True)

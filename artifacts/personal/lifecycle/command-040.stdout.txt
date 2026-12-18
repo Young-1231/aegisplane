@@ -1,0 +1,11 @@
+diff --git a/state.log b/state.log
+new file mode 100644
+index 0000000000000000000000000000000000000000..45941a150faee1c1c963cb1132cfed8277fa863a
+--- /dev/null
++++ b/state.log
+@@ -0,0 +1,5 @@
++cycle-1
++cycle-2
++cycle-3
++cycle-4
++cycle-5
