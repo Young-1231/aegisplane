@@ -1,4 +1,4 @@
-# AegisPlane-Fork
+# AegisPlane
 
 [![CI](https://github.com/Young-1231/aegisplane/actions/workflows/ci.yml/badge.svg)](https://github.com/Young-1231/aegisplane/actions/workflows/ci.yml)
 
