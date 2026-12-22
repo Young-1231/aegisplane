@@ -1,8 +1,8 @@
 # `AegisPlane-Fork` V3 架构规范
 
-> **文档状态**：V3 冻结规范（Verified Engineering Spec）
+> **文档状态**：V3 冻结规范（历史双节点 KVM 架构规范，Verified Engineering Spec）。当前最新单机个人部署口径、实证汇总及多副本 KV 推理路由拆分至 [`llm-kv-aware-gateway`](https://github.com/Young-1231/llm-kv-aware-gateway) 的定位说明，均以 [`README.md`](../README.md) 为准。
 > **实测验证底座**：阿里云双节点 KVM（`2× ecs.g9i.2xlarge`，Ubuntu 24.04 Linux `6.8.0-151-generic`，100G NVMe ESSD PL1 原生 `btrfs`，`gVisor runsc release-20261207.4`，PostgreSQL 16.16，S3 兼容对象存储 `VersityGW v1.12.0`）+ 单卡 **NVIDIA A800 80GB PCIe**（双 `vLLM 0.35.0` 实例，各 `14 GiB` KV 池）。
-> **接口契约、ADR 与实测证据链**：详见 [`internal/core/seams.go`](file:///Users/max/Projects/agent%20infra/aegisplane/internal/core/seams.go)、[`migrations/001_init.sql`](file:///Users/max/Projects/agent%20infra/aegisplane/migrations/001_init.sql)、[`docs/adr/`](file:///Users/max/Projects/agent%20infra/aegisplane/docs/adr/) 与 [`docs/evidence-ledger.md`](file:///Users/max/Projects/agent%20infra/aegisplane/docs/evidence-ledger.md)。
+> **接口契约、ADR 与实测证据链**：详见 [`internal/core/seams.go`](../internal/core/seams.go)、[`migrations/001_init.sql`](../migrations/001_init.sql)、[`docs/adr/`](adr/) 与 [`docs/evidence-ledger.md`](evidence-ledger.md)。
 
 ---
 
